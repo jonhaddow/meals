@@ -9,7 +9,7 @@
 	<title>Sign in · Meals</title>
 </svelte:head>
 
-<div class="login-shell">
+<main class="login-shell">
 	<div class="login-top">
 		<div class="login-meta">
 			<span>Order ticket</span>
@@ -31,11 +31,16 @@
 			</p>
 
 			{#if data.error}
-				<p class="error-banner">{data.error}</p>
+				<p class="error-banner" role="alert">{data.error}</p>
 			{/if}
 
 			<a class="google-btn" href="/auth/google?next={encodeURIComponent(data.next)}">
-				<span class="g-mark" aria-hidden="true">G</span>
+				<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						fill="currentColor"
+						d="M21.35 11.1H12v2.98h5.35c-.23 1.45-1.66 4.25-5.35 4.25-3.22 0-5.85-2.67-5.85-5.96S8.78 6.41 12 6.41c1.83 0 3.06.78 3.76 1.45l2.57-2.47C16.69 3.85 14.55 2.9 12 2.9 6.98 2.9 2.9 6.98 2.9 12s4.08 9.1 9.1 9.1c5.25 0 8.73-3.69 8.73-8.89 0-.6-.07-1.06-.15-1.51z"
+					/>
+				</svg>
 				Sign in with Google
 			</a>
 
@@ -60,10 +65,11 @@
 			<span>Mon–Sun</span>
 		</div>
 	</div>
-</div>
+</main>
 
 <style>
 	.login-shell {
+		min-height: 100vh;
 		min-height: 100dvh;
 		max-width: 560px;
 		margin: 0 auto;
@@ -140,6 +146,7 @@
 		justify-content: center;
 		gap: 10px;
 		width: 100%;
+		min-height: 48px;
 		background: var(--cobalt);
 		color: #fff;
 		border: 1px solid var(--cobalt-deep);
@@ -150,16 +157,8 @@
 		text-decoration: none;
 	}
 
-	.g-mark {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 20px;
-		height: 20px;
-		background: #fff;
-		color: var(--cobalt);
-		border-radius: 2px;
-		font: 700 13px/1 var(--font-sans);
+	.google-btn:active {
+		background: var(--cobalt-deep);
 	}
 
 	.dev-box {

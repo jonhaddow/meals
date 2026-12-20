@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+import { open } from './helpers.ts';
+
+test('icons, manifest, and login screen load cleanly', async ({ request, browser }) => {
+	for (const path of [
+		'/favicon-32.png',
+		'/favicon.ico',
+		'/apple-touch-icon.png',
+		'/icon-192.png',
+		'/icon-512.png',
+		'/manifest.webmanifest'
+	]) {
+		const res = await request.get(path);
+		expect(res.status(), path).toBe(200);
+	}
+
+	const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+	const page = await ctx.newPage();
+	await page.goto('/login');
+	await expect(page.getByRole('heading', { name: 'Meals' })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Sign in with Google/i })).toBeVisible();
+	await ctx.close();
+});
+
+test('optimistic check toggle updates immediately and rolls back on failure', async ({ page }) => {
+	await open(page, '/');
+	await page.getByRole('button', { name: 'Add meal for Thu' }).click();
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: /Tomato Pasta/i })
+		.click();
+
+	await page.getByRole('link', { name: /2 Check/i }).click();
+	await expect(page).toHaveURL(/\/check/);
+	const pastaBtn = page.getByRole('button', { name: /^Pasta\b/i });
+	await expect(pastaBtn).toBeVisible();
+
+	// Hold the POST request, verify immediate optimistic update, then fail it and verify rollback
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route('**/check?/toggleHave*', async (route) => {
+		await gate;
+		await route.fulfill({ status: 500, body: 'boom' });
+	});
+
+	await pastaBtn.click();
+	await expect(pastaBtn).toHaveAttribute('aria-pressed', 'true');
+
+	release();
+	await expect(pastaBtn).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByText('Could not save change.')).toBeVisible();
+});
+
+test('phone layout has no horizontal overflow', async ({ page }) => {
+	for (const path of ['/', '/check', '/shop', '/recipes']) {
+		await open(page, path);
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+		);
+		expect(overflow, path).toBe(false);
+	}
+});

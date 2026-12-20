@@ -56,7 +56,7 @@ describe('combineIngredients', () => {
 					optional: false
 				}
 			],
-			new Set(['salt']),
+			new Map([['salt', false]]),
 			new Set()
 		);
 
@@ -66,6 +66,26 @@ describe('combineIngredients', () => {
 		expect(out[0].sources).toEqual(['Pasta', 'Curry']);
 		expect(out[0].have).toBe(false);
 		expect(out[1].itemKey).toBe('salt');
-		expect(out[1].have).toBe(true);
+		expect(out[1].have).toBe(false);
+	});
+
+	it('defaults staples to have=true unless explicitly marked needed', () => {
+		const out = combineIngredients(
+			[
+				{
+					recipeName: 'Pasta',
+					rawLine: 'Olive oil',
+					itemKey: 'olive oil',
+					name: 'Olive oil',
+					qty: null,
+					unit: null,
+					group: 'staple',
+					optional: false
+				}
+			],
+			new Map(),
+			new Set()
+		);
+		expect(out[0].have).toBe(true);
 	});
 });

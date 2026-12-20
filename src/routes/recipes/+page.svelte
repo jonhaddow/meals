@@ -1,13 +1,22 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 	let { data, form }: PageProps = $props();
 
 	let search = $state('');
 	let showHidden = $state(false);
 	const hiddenOverrides = new SvelteMap<number, boolean>();
+	const brokenImages = new SvelteSet<number>();
+
+	function handleImgError(id: number) {
+		return (img: HTMLImageElement) => {
+			const onError = () => brokenImages.add(id);
+			img.addEventListener('error', onError);
+			return () => img.removeEventListener('error', onError);
+		};
+	}
 
 	const resolved = $derived(
 		data.recipes.map((r) => ({
@@ -79,8 +88,8 @@
 					style="background:{colorFor(rec.id)}"
 					href="/recipes/{rec.id}?week={data.weekStart}"
 				>
-					{#if rec.imageUrl}
-						<img src={rec.imageUrl} alt="" loading="lazy" />
+					{#if rec.imageUrl && !brokenImages.has(rec.id)}
+						<img src={rec.imageUrl} alt="" loading="lazy" {@attach handleImgError(rec.id)} />
 					{:else}
 						{initials(rec.name)}
 					{/if}

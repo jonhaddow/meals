@@ -2,7 +2,7 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import type { CombinedIngredient } from '#lib/types.ts';
 
 	let { data }: PageProps = $props();
@@ -10,9 +10,11 @@
 	let staplesOpen = $state(false);
 	let actionError = $state<string | null>(null);
 	const overrides = new SvelteMap<string, boolean>();
+	const pending = new SvelteSet<string>();
 
 	afterNavigate(() => {
 		overrides.clear();
+		pending.clear();
 		actionError = null;
 	});
 
@@ -63,18 +65,27 @@
 						style="flex: 1; display: flex; min-width: 0;"
 						method="POST"
 						action="?/toggleHave&week={data.weekStart}"
-						use:enhance={() => {
+						use:enhance={({ cancel }) => {
+							if (pending.has(item.itemKey)) {
+								cancel();
+								return;
+							}
 							const next = !item.have;
 							actionError = null;
+							pending.add(item.itemKey);
 							overrides.set(item.itemKey, next);
 							return async ({ result, update }) => {
-								if (result.type === 'failure' || result.type === 'error') {
+								try {
+									if (result.type === 'failure' || result.type === 'error') {
+										overrides.delete(item.itemKey);
+										actionError = 'Could not save change.';
+										return;
+									}
+									await update({ reset: false });
 									overrides.delete(item.itemKey);
-									actionError = 'Could not save change.';
-									return;
+								} finally {
+									pending.delete(item.itemKey);
 								}
-								await update({ reset: false });
-								overrides.delete(item.itemKey);
 							};
 						}}
 					>

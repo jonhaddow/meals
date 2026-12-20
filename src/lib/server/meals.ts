@@ -54,7 +54,7 @@ export async function getWeekLists(
 			.from(planEntry)
 			.where(eq(planEntry.weekStart, weekStart)),
 		db
-			.select({ itemKey: checkMark.itemKey })
+			.select({ itemKey: checkMark.itemKey, have: checkMark.have })
 			.from(checkMark)
 			.where(eq(checkMark.weekStart, weekStart)),
 		db
@@ -71,7 +71,7 @@ export async function getWeekLists(
 	const recipeIds = [
 		...new Set(entries.map((e) => e.recipeId).filter((id): id is number => id != null))
 	];
-	const haveKeys = new Set(checks.map((c) => c.itemKey));
+	const checkMarks = new Map(checks.map((c) => [c.itemKey, c.have]));
 	const boughtKeys = new Set(shops.map((s) => s.itemKey));
 
 	let occurrences: IngredientOccurrence[] = [];
@@ -101,7 +101,7 @@ export async function getWeekLists(
 		}));
 	}
 
-	const items = combineIngredients(occurrences, haveKeys, boughtKeys);
+	const items = combineIngredients(occurrences, checkMarks, boughtKeys);
 	const needCount = items.filter((i) => !i.have).length + extras.length;
 	const haveCount = items.filter((i) => i.have).length;
 
@@ -109,17 +109,22 @@ export async function getWeekLists(
 }
 
 export async function toggleCheckMark(db: DB, weekStart: string, itemKey: string, have: boolean) {
+	const upsert = db
+		.insert(checkMark)
+		.values({ weekStart, itemKey, have })
+		.onConflictDoUpdate({
+			target: [checkMark.weekStart, checkMark.itemKey],
+			set: { have }
+		});
 	if (have) {
 		await db.batch([
-			db.insert(checkMark).values({ weekStart, itemKey }).onConflictDoNothing(),
+			upsert,
 			db
 				.delete(shopMark)
 				.where(and(eq(shopMark.weekStart, weekStart), eq(shopMark.itemKey, itemKey)))
 		]);
 	} else {
-		await db
-			.delete(checkMark)
-			.where(and(eq(checkMark.weekStart, weekStart), eq(checkMark.itemKey, itemKey)));
+		await upsert;
 	}
 }
 

@@ -2,17 +2,21 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 	let { data }: PageProps = $props();
 
 	let actionError = $state<string | null>(null);
 	const itemOverrides = new SvelteMap<string, boolean>();
 	const extraOverrides = new SvelteMap<number, boolean>();
+	const pendingItems = new SvelteSet<string>();
+	const pendingExtras = new SvelteSet<number>();
 
 	afterNavigate(() => {
 		itemOverrides.clear();
 		extraOverrides.clear();
+		pendingItems.clear();
+		pendingExtras.clear();
 		actionError = null;
 	});
 
@@ -64,18 +68,27 @@
 					style="flex: 1; display: flex; min-width: 0;"
 					method="POST"
 					action="?/toggleBought&week={data.weekStart}"
-					use:enhance={() => {
+					use:enhance={({ cancel }) => {
+						if (pendingItems.has(item.itemKey)) {
+							cancel();
+							return;
+						}
 						const next = !item.bought;
 						actionError = null;
+						pendingItems.add(item.itemKey);
 						itemOverrides.set(item.itemKey, next);
 						return async ({ result, update }) => {
-							if (result.type === 'failure' || result.type === 'error') {
+							try {
+								if (result.type === 'failure' || result.type === 'error') {
+									itemOverrides.delete(item.itemKey);
+									actionError = 'Could not save change.';
+									return;
+								}
+								await update({ reset: false });
 								itemOverrides.delete(item.itemKey);
-								actionError = 'Could not save change.';
-								return;
+							} finally {
+								pendingItems.delete(item.itemKey);
 							}
-							await update({ reset: false });
-							itemOverrides.delete(item.itemKey);
 						};
 					}}
 				>
@@ -102,18 +115,27 @@
 					style="flex: 1; display: flex; min-width: 0;"
 					method="POST"
 					action="?/toggleExtra&week={data.weekStart}"
-					use:enhance={() => {
+					use:enhance={({ cancel }) => {
+						if (pendingExtras.has(extra.id)) {
+							cancel();
+							return;
+						}
 						const next = !extra.bought;
 						actionError = null;
+						pendingExtras.add(extra.id);
 						extraOverrides.set(extra.id, next);
 						return async ({ result, update }) => {
-							if (result.type === 'failure' || result.type === 'error') {
+							try {
+								if (result.type === 'failure' || result.type === 'error') {
+									extraOverrides.delete(extra.id);
+									actionError = 'Could not save change.';
+									return;
+								}
+								await update({ reset: false });
 								extraOverrides.delete(extra.id);
-								actionError = 'Could not save change.';
-								return;
+							} finally {
+								pendingExtras.delete(extra.id);
 							}
-							await update({ reset: false });
-							extraOverrides.delete(extra.id);
 						};
 					}}
 				>

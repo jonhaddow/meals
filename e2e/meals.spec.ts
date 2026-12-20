@@ -15,8 +15,9 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 
 	// Add a quick kids meal to Wed
 	await page.getByRole('button', { name: 'Add meal for Wed' }).click();
-	await page.getByRole('button', { name: 'Kids meal' }).click();
-	await page.getByRole('button', { name: 'Fish fingers' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'Kids meal' }).click();
+	await dialog.getByRole('button', { name: 'Fish fingers' }).click();
 	await expect(page.getByText('Kids: Fish fingers')).toBeVisible();
 
 	// Move to Check — combined garlic should be 4 cloves
@@ -36,10 +37,11 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await page.getByRole('button', { name: 'Add' }).click();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 
-	// Move to Shop — Garlic must be absent, Milk and Aubergine must be present
+	// Move to Shop — Garlic (marked have) and Salt & pepper (staple default) must be absent
 	await page.getByRole('link', { name: /3 Shop/i }).click();
 	await expect(page).toHaveURL(/\/shop/);
 	await expect(page.getByText('Garlic')).toHaveCount(0);
+	await expect(page.getByText('Salt & pepper')).toHaveCount(0);
 	await expect(page.getByText('Aubergine')).toBeVisible();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 

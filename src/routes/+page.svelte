@@ -32,6 +32,10 @@
 		data.days.filter((d) => (entriesByDay[d.index]?.length ?? 0) > 0).length
 	);
 
+	const nextEmptyDay = $derived(
+		data.days.find((d) => (entriesByDay[d.index]?.length ?? 0) === 0) ?? data.days[0]
+	);
+
 	const filteredRecipes = $derived.by(() => {
 		const q = search.trim().toLowerCase();
 		const list = q ? data.recipes.filter((r) => r.name.toLowerCase().includes(q)) : data.recipes;
@@ -115,14 +119,26 @@
 
 {#if data.quickMeals.length > 0}
 	<div class="quick-bar">
-		<span class="section-title">Quick:</span>
+		<span class="section-title">Quick → {nextEmptyDay.name}:</span>
 		{#each data.quickMeals as qm (qm.id)}
-			<span class="quick-chip">{qm.label}</span>
+			<form method="POST" action="?/addEntry&week={data.weekStart}" use:enhance>
+				<input type="hidden" name="weekStart" value={data.weekStart} />
+				<input type="hidden" name="day" value={nextEmptyDay.index} />
+				<input type="hidden" name="slot" value="main" />
+				<input type="hidden" name="label" value={qm.label} />
+				<button class="quick-chip" type="submit">{qm.label}</button>
+			</form>
 		{/each}
 	</div>
 {/if}
 
 <a class="btn-primary" href="/check?week={data.weekStart}">Check kitchen stock →</a>
+
+<svelte:window
+	onkeydown={(e: KeyboardEvent) => {
+		if (e.key === 'Escape' && pickerDay != null) closePicker();
+	}}
+/>
 
 {#if pickerDay != null}
 	<div
@@ -130,6 +146,10 @@
 		role="dialog"
 		aria-modal="true"
 		aria-label="Add meal for {pickerLabel}"
+		tabindex="-1"
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) closePicker();
+		}}
 	>
 		<div class="sheet">
 			<div class="sheet-head">
@@ -278,7 +298,7 @@
 
 	.day-row {
 		display: grid;
-		grid-template-columns: 44px 1fr 30px;
+		grid-template-columns: 44px 1fr 36px;
 		gap: 10px;
 		align-items: start;
 		padding: 11px;
@@ -299,7 +319,7 @@
 	.day-name {
 		font: 600 11px/1 var(--font-mono);
 		text-transform: uppercase;
-		color: var(--cobalt);
+		color: var(--cobalt-ink);
 		letter-spacing: 0.05em;
 	}
 
@@ -348,15 +368,17 @@
 	}
 
 	.meal-link:hover {
-		color: var(--cobalt);
+		color: var(--cobalt-ink);
 	}
 
 	.entry-del {
 		appearance: none;
 		border: 0;
 		background: none;
-		color: #94a3b8;
-		font: 500 16px/1 var(--font-mono);
+		color: var(--ink-muted);
+		font: 500 17px/1 var(--font-mono);
+		min-width: 32px;
+		min-height: 32px;
 		padding: 2px 4px;
 		cursor: pointer;
 	}
@@ -369,11 +391,11 @@
 		appearance: none;
 		border: 1px solid var(--rule);
 		background: var(--paper);
-		color: var(--cobalt);
-		width: 28px;
-		height: 28px;
+		color: var(--cobalt-ink);
+		width: 36px;
+		height: 36px;
 		border-radius: var(--radius);
-		font: 600 16px/1 var(--font-mono);
+		font: 600 18px/1 var(--font-mono);
 		cursor: pointer;
 		display: inline-flex;
 		align-items: center;
@@ -388,12 +410,20 @@
 	}
 
 	.quick-chip {
+		appearance: none;
+		min-height: 34px;
 		font: 500 11px/1 var(--font-mono);
 		color: var(--ink);
 		background: var(--surface);
 		border: 1px solid var(--rule);
-		padding: 6px 9px;
+		padding: 6px 10px;
 		border-radius: 2px;
+		cursor: pointer;
+	}
+
+	.quick-chip:active {
+		background: var(--cobalt-tint);
+		border-color: var(--cobalt-ink);
 	}
 
 	.slot-toggle {

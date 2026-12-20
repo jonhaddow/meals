@@ -6,18 +6,26 @@
 @import '@fontsource/ibm-plex-mono/600.css';
 
 :root {
-	--cobalt: #1a45b8;
-	--cobalt-deep: #13348f;
-	--cobalt-tint: #e8eefb;
-	--paper: #f2f5f9;
-	--surface: #ffffff;
-	--ink: #111827;
-	--ink-muted: #526074;
-	--rule: #c8d2e2;
-	--rule-soft: #dde3ee;
-	--done-bg: #eef2f8;
-	--danger: #b42318;
-	--danger-bg: #fef3f2;
+	color-scheme: light dark;
+	--cobalt: light-dark(#1a45b8, #2251cf);
+	--cobalt-deep: light-dark(#13348f, #183a99);
+	--cobalt-ink: light-dark(#1a45b8, #7ca2ff);
+	--cobalt-tint: light-dark(#e8eefb, #162447);
+	--cobalt-border: light-dark(#c9d7f5, #28417c);
+	--paper: light-dark(#f2f5f9, #0e1422);
+	--outer-bg: light-dark(#dfe5ef, #080c15);
+	--surface: light-dark(#ffffff, #151e31);
+	--group-bg: light-dark(#eaeff7, #1b2740);
+	--ink: light-dark(#111827, #edf2fb);
+	--ink-muted: light-dark(#526074, #96a7c2);
+	--rule: light-dark(#c8d2e2, #293855);
+	--rule-soft: light-dark(#dde3ee, #202d46);
+	--done-bg: light-dark(#eef2f8, #111a2c);
+	--chip-bg: light-dark(#f3f4f6, #1d2942);
+	--chip-border: light-dark(#d1d5db, #314366);
+	--danger: light-dark(#b42318, #ff857a);
+	--danger-bg: light-dark(#fef3f2, #361717);
+	--danger-border: light-dark(#fecdca, #692826);
 	--font-slab: 'Zilla Slab', Rockwell, Georgia, serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 	--font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -30,14 +38,20 @@
 	box-sizing: border-box;
 }
 
+/* The app fills the viewport and scrolls inside .scroll, so iOS standalone
+   never drifts the header after a keyboard or sheet closes. */
 html,
 body {
+	height: 100%;
 	margin: 0;
 	padding: 0;
+	overflow: hidden;
 	background: var(--paper);
 	color: var(--ink);
 	font-family: var(--font-sans);
+	font-variant-numeric: tabular-nums;
 	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
 	text-rendering: optimizeLegibility;
 }
 
@@ -54,21 +68,25 @@ a {
 }
 
 .app-shell {
-	min-height: 100dvh;
+	height: 100%;
 	max-width: 560px;
 	margin: 0 auto;
 	background: var(--paper);
 	display: flex;
 	flex-direction: column;
+	overflow: hidden;
+}
+
+.header-chrome {
+	view-transition-name: header;
+	flex-shrink: 0;
+	z-index: 20;
 }
 
 .app-header {
 	background: var(--cobalt);
 	color: #fff;
 	padding: calc(10px + env(safe-area-inset-top)) 14px 12px;
-	position: sticky;
-	top: 0;
-	z-index: 20;
 }
 
 .header-top {
@@ -76,12 +94,12 @@ a {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	margin-bottom: 11px;
+	margin-bottom: 10px;
 }
 
 .brand-wrap {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	gap: 10px;
 	min-width: 0;
 }
@@ -98,20 +116,20 @@ a {
 	align-items: center;
 	gap: 4px;
 	font: 400 11px/1 var(--font-mono);
-	color: rgba(255, 255, 255, 0.9);
+	color: rgba(255, 255, 255, 0.92);
 }
 
 .week-arrow {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 22px;
-	height: 22px;
+	min-width: 30px;
+	min-height: 30px;
 	border: 1px solid rgba(255, 255, 255, 0.35);
 	border-radius: 2px;
 	text-decoration: none;
 	color: #fff;
-	font: 500 13px/1 var(--font-mono);
+	font: 500 14px/1 var(--font-mono);
 }
 
 .header-actions {
@@ -122,11 +140,14 @@ a {
 
 .header-link {
 	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
 	border: 1px solid rgba(255, 255, 255, 0.5);
 	background: transparent;
 	color: #fff;
 	border-radius: var(--radius);
-	padding: 6px 9px;
+	padding: 0 10px;
 	font: 500 11px/1 var(--font-mono);
 	text-decoration: none;
 	white-space: nowrap;
@@ -134,7 +155,7 @@ a {
 
 .header-link.active {
 	background: #fff;
-	color: var(--cobalt);
+	color: #1a45b8;
 	border-color: #fff;
 }
 
@@ -149,7 +170,8 @@ a {
 .step-tab {
 	border-right: 1px solid rgba(255, 255, 255, 0.35);
 	color: rgba(255, 255, 255, 0.9);
-	padding: 9px 4px;
+	min-height: 38px;
+	padding: 6px 4px;
 	font: 600 11px/1 var(--font-mono);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
@@ -159,6 +181,9 @@ a {
 	justify-content: center;
 	gap: 5px;
 	white-space: nowrap;
+	transition:
+		background-color 0.12s,
+		color 0.12s;
 }
 
 .step-tab:last-child {
@@ -179,7 +204,7 @@ a {
 
 .step-tab.active {
 	background: #fff;
-	color: var(--cobalt);
+	color: #1a45b8;
 }
 
 /* Perforated ticket seam */
@@ -191,12 +216,20 @@ a {
 	flex-shrink: 0;
 }
 
+.scroll {
+	flex: 1;
+	height: 100%;
+	min-height: 0;
+	overflow-y: auto;
+	outline: none;
+	-webkit-overflow-scrolling: touch;
+}
+
 .page-body {
-	padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+	padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	flex: 1;
 }
 
 .section-head {
@@ -227,16 +260,17 @@ a {
 	gap: 8px;
 	padding: 9px 11px;
 	background: var(--cobalt-tint);
-	border: 1px solid #c9d7f5;
+	border: 1px solid var(--cobalt-border);
 	border-radius: var(--radius);
 	font: 500 11px/1.2 var(--font-mono);
-	color: var(--cobalt-deep);
+	color: var(--cobalt-ink);
 }
 
 .error-banner {
+	margin: 0;
 	padding: 9px 11px;
 	background: var(--danger-bg);
-	border: 1px solid #fecdca;
+	border: 1px solid var(--danger-border);
 	border-radius: var(--radius);
 	font: 500 12px/1.3 var(--font-mono);
 	color: var(--danger);
@@ -254,7 +288,7 @@ a {
 	align-items: center;
 	justify-content: space-between;
 	padding: 8px 11px;
-	background: #eaeff7;
+	background: var(--group-bg);
 	border-bottom: 1px solid var(--rule-soft);
 	font: 600 10px/1 var(--font-mono);
 	text-transform: uppercase;
@@ -266,11 +300,12 @@ a {
 	appearance: none;
 	border: 0;
 	background: none;
-	color: var(--cobalt);
+	color: var(--cobalt-ink);
 	font: 600 10px/1 var(--font-mono);
 	text-transform: uppercase;
 	cursor: pointer;
-	padding: 2px 4px;
+	padding: 4px 6px;
+	margin: -4px -6px;
 }
 
 .btn-primary {
@@ -280,6 +315,7 @@ a {
 	justify-content: center;
 	gap: 8px;
 	width: 100%;
+	min-height: 44px;
 	background: var(--cobalt);
 	color: #fff;
 	border: 1px solid var(--cobalt-deep);
@@ -302,9 +338,10 @@ a {
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
+	min-height: 40px;
 	background: var(--surface);
-	color: var(--cobalt);
-	border: 1px solid var(--cobalt);
+	color: var(--cobalt-ink);
+	border: 1px solid var(--cobalt-ink);
 	border-radius: var(--radius);
 	padding: 9px 12px;
 	font: 600 11px/1 var(--font-mono);
@@ -316,11 +353,15 @@ a {
 
 .btn-ghost {
 	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 36px;
 	background: var(--paper);
 	color: var(--ink-muted);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius);
-	padding: 5px 8px;
+	padding: 5px 10px;
 	font: 500 11px/1 var(--font-mono);
 	cursor: pointer;
 }
@@ -333,16 +374,17 @@ a {
 .text-input {
 	flex: 1;
 	min-width: 0;
+	min-height: 40px;
 	border: 1px solid var(--rule);
 	background: var(--surface);
 	color: var(--ink);
 	border-radius: var(--radius);
-	padding: 10px 11px;
-	font: 400 13px/1.2 var(--font-mono);
+	padding: 9px 11px;
+	font: 400 14px/1.2 var(--font-mono);
 }
 
 .text-input:focus {
-	outline: 2px solid var(--cobalt);
+	outline: 2px solid var(--cobalt-ink);
 	outline-offset: -1px;
 }
 
@@ -373,6 +415,7 @@ a {
 	appearance: none;
 	flex: 1;
 	min-width: 0;
+	min-height: 44px;
 	text-align: left;
 	border: 0;
 	background: transparent;
@@ -388,13 +431,13 @@ a {
 .check-box {
 	width: 18px;
 	height: 18px;
-	border: 1.5px solid var(--cobalt);
+	border: 1.5px solid var(--cobalt-ink);
 	border-radius: 2px;
 	margin-top: 1px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	background: #fff;
+	background: var(--surface);
 	color: #fff;
 	font: 700 12px/1 var(--font-mono);
 }
@@ -428,7 +471,7 @@ a {
 
 .item-qty {
 	font: 500 11px/1.2 var(--font-mono);
-	color: var(--cobalt);
+	color: var(--cobalt-ink);
 	white-space: nowrap;
 	padding-top: 2px;
 }
@@ -443,8 +486,9 @@ a {
 	border-left: 1px dashed var(--rule-soft);
 	background: transparent;
 	color: var(--ink-muted);
+	min-width: 40px;
 	padding: 0 12px;
-	font: 500 16px/1 var(--font-mono);
+	font: 500 17px/1 var(--font-mono);
 	cursor: pointer;
 }
 
@@ -459,8 +503,8 @@ a {
 	gap: 4px;
 	font: 500 10px/1.2 var(--font-mono);
 	color: var(--ink-muted);
-	background: #f3f4f6;
-	border: 1px solid #d1d5db;
+	background: var(--chip-bg);
+	border: 1px solid var(--chip-border);
 	padding: 2px 6px;
 	border-radius: 2px;
 	width: fit-content;
@@ -468,15 +512,15 @@ a {
 
 .badge-chip.kids {
 	background: var(--cobalt-tint);
-	border-color: #c9d7f5;
-	color: var(--cobalt-deep);
+	border-color: var(--cobalt-border);
+	color: var(--cobalt-ink);
 }
 
 /* Modal / sheet */
 .sheet-backdrop {
 	position: fixed;
 	inset: 0;
-	background: rgba(17, 24, 39, 0.5);
+	background: rgba(8, 12, 21, 0.6);
 	z-index: 50;
 	display: flex;
 	align-items: flex-end;
@@ -518,9 +562,55 @@ a {
 	gap: 10px;
 }
 
+/* Skeleton loading shapes */
+.bone {
+	display: block;
+	border-radius: var(--radius);
+	background: var(--rule-soft);
+	animation: 1.2s ease-in-out infinite alternate pulse;
+}
+
+@keyframes pulse {
+	to {
+		opacity: 0.45;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bone {
+		animation: none;
+	}
+}
+
+/* Smooth crossfade between pages; header stays pinned. */
+::view-transition-old(root) {
+	animation: 110ms ease-out both fade-out;
+}
+::view-transition-new(root) {
+	animation: 190ms ease-out both rise-in;
+}
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		translate: 0 6px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none;
+	}
+}
+
 @media (min-width: 600px) {
 	body {
-		background: #dfe5ef;
+		background: var(--outer-bg);
 	}
 	.app-shell {
 		border-left: 1px solid var(--rule);
