@@ -10,6 +10,8 @@
 	let search = $state('');
 	let customText = $state('');
 	let saveQuick = $state(false);
+	let skipShop = $state(false);
+	let managingQuick = $state(false);
 	let formError = $state<string | null>(null);
 
 	const entriesByDay = $derived.by(() => {
@@ -48,6 +50,8 @@
 		search = '';
 		customText = '';
 		saveQuick = false;
+		skipShop = false;
+		managingQuick = false;
 		formError = null;
 	}
 
@@ -213,31 +217,83 @@
 						<input type="checkbox" name="saveQuick" value="1" bind:checked={saveQuick} />
 						Save as reusable quick meal
 					</label>
+					{#if saveQuick}
+						<label class="save-quick">
+							<input type="checkbox" name="skipShop" value="1" bind:checked={skipShop} />
+							Skip shopping list (e.g. Leftovers)
+						</label>
+					{/if}
 				</form>
 
 				{#if data.quickMeals.length > 0}
 					<div class="picker-section">
-						<span class="section-title">Quick meals</span>
-						<div class="quick-grid">
-							{#each data.quickMeals as qm (qm.id)}
-								<form
-									method="POST"
-									action="?/addEntry"
-									use:enhance={() => {
-										return async ({ update }) => {
-											await update();
-											closePicker();
-										};
-									}}
-								>
-									<input type="hidden" name="weekStart" value={data.weekStart} />
-									<input type="hidden" name="day" value={pickerDay} />
-									<input type="hidden" name="slot" value={slot} />
-									<input type="hidden" name="label" value={qm.label} />
-									<button class="quick-pick-btn" type="submit">{qm.label}</button>
-								</form>
-							{/each}
+						<div class="picker-section-head">
+							<span class="section-title">Quick meals</span>
+							<button
+								type="button"
+								class="group-action"
+								onclick={() => (managingQuick = !managingQuick)}
+							>
+								{managingQuick ? 'Done' : 'Manage'}
+							</button>
 						</div>
+						{#if managingQuick}
+							<div class="ticket-group">
+								{#each data.quickMeals as qm (qm.id)}
+									<div class="quick-manage-row">
+										<span class="quick-manage-name">{qm.label}</span>
+										<div class="quick-manage-actions">
+											<form
+												method="POST"
+												action="?/toggleQuickSkipShop&week={data.weekStart}"
+												use:enhance
+											>
+												<input type="hidden" name="id" value={qm.id} />
+												<input type="hidden" name="skipShop" value={qm.skipShop ? '0' : '1'} />
+												<button
+													class="row-pill"
+													class:is-muted={qm.skipShop}
+													type="submit"
+													aria-pressed={qm.skipShop}
+												>
+													{qm.skipShop ? 'Skip shop' : 'On shop'}
+												</button>
+											</form>
+											<form method="POST" action="?/deleteQuick&week={data.weekStart}" use:enhance>
+												<input type="hidden" name="id" value={qm.id} />
+												<button class="entry-del" type="submit" aria-label="Delete {qm.label}">
+													×
+												</button>
+											</form>
+										</div>
+									</div>
+								{/each}
+							</div>
+						{:else}
+							<div class="quick-grid">
+								{#each data.quickMeals as qm (qm.id)}
+									<form
+										method="POST"
+										action="?/addEntry"
+										use:enhance={() => {
+											return async ({ update }) => {
+												await update();
+												closePicker();
+											};
+										}}
+									>
+										<input type="hidden" name="weekStart" value={data.weekStart} />
+										<input type="hidden" name="day" value={pickerDay} />
+										<input type="hidden" name="slot" value={slot} />
+										<input type="hidden" name="label" value={qm.label} />
+										<button class="quick-pick-btn" type="submit">
+											{qm.label}
+											{#if qm.skipShop}<span class="quick-skip-tag">no shop</span>{/if}
+										</button>
+									</form>
+								{/each}
+							</div>
+						{/if}
 					</div>
 				{/if}
 
@@ -471,6 +527,13 @@
 		gap: 7px;
 	}
 
+	.picker-section-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
 	.quick-grid {
 		display: flex;
 		flex-wrap: wrap;
@@ -479,6 +542,9 @@
 
 	.quick-pick-btn {
 		appearance: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
 		border: 1px solid var(--rule);
 		background: var(--surface);
 		color: var(--ink);
@@ -486,6 +552,55 @@
 		border-radius: var(--radius);
 		font: 500 12px/1 var(--font-mono);
 		cursor: pointer;
+	}
+
+	.quick-skip-tag {
+		font: 400 9px/1 var(--font-mono);
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.quick-manage-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 6px 8px 6px 11px;
+		border-bottom: 1px dashed var(--rule-soft);
+	}
+
+	.quick-manage-row:last-child {
+		border-bottom: 0;
+	}
+
+	.quick-manage-name {
+		font: 500 13px/1.2 var(--font-mono);
+		color: var(--ink);
+	}
+
+	.quick-manage-actions {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.row-pill {
+		appearance: none;
+		min-height: 28px;
+		padding: 4px 8px;
+		border: 1px solid var(--cobalt-border);
+		background: var(--cobalt-tint);
+		color: var(--cobalt-ink);
+		border-radius: 2px;
+		font: 600 10px/1 var(--font-mono);
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+
+	.row-pill.is-muted {
+		border-color: var(--rule);
+		background: var(--paper);
+		color: var(--ink-muted);
 	}
 
 	.pick-row {

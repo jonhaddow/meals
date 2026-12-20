@@ -13,36 +13,64 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await page.getByRole('button', { name: /Veg Curry/i }).click();
 	await expect(page.getByText('Veg Curry')).toBeVisible();
 
-	// Add a quick kids meal to Wed
+	// Add a quick kids meal (Fish fingers) to Wed and Leftovers (skip shop) to Thu
 	await page.getByRole('button', { name: 'Add meal for Wed' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: 'Kids meal' }).click();
 	await dialog.getByRole('button', { name: 'Fish fingers' }).click();
 	await expect(page.getByText('Kids: Fish fingers')).toBeVisible();
 
-	// Move to Check — combined garlic should be 4 cloves
+	await page.getByRole('button', { name: 'Add meal for Thu' }).click();
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: /Leftovers/i })
+		.click();
+	await expect(page.getByText('Leftovers', { exact: true })).toBeVisible();
+
+	// Move to Check — combined garlic should be 4 cloves, Fish fingers in Quick meals, Leftovers skipped
 	await page.getByRole('link', { name: /2 Check/i }).click();
 	await expect(page.getByText('4 cloves')).toBeVisible();
 	await expect(page.getByText('2 tins')).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Fish fingers\b/i })).toBeVisible();
+	await expect(page.getByText('Leftovers')).toHaveCount(0);
+
+	// Weekly staples check is visible: Eggs starts topped up (have=true); untick it to add to Shop
+	const eggsBtn = page.getByRole('button', { name: /^Eggs\b/i });
+	await expect(eggsBtn).toHaveAttribute('aria-pressed', 'true');
+	await eggsBtn.click();
+	await expect(eggsBtn).toHaveAttribute('aria-pressed', 'false');
+
+	// Add a new weekly staple
+	await page.getByPlaceholder('Add staple (e.g. milk, eggs)').fill('Bread');
+	await page.getByRole('button', { name: 'Add staple' }).click();
+	await expect(page.getByRole('button', { name: /^Bread\b/i })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
 
 	// Mark Garlic as have (optimistic!)
-	await page.getByRole('button', { name: /Garlic/i }).click();
-	await expect(page.getByRole('button', { name: /Garlic/i })).toHaveAttribute(
+	await page.getByRole('button', { name: /^Garlic\b/i }).click();
+	await expect(page.getByRole('button', { name: /^Garlic\b/i })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
 
 	// Add an extra item
 	await page.getByPlaceholder('Add extra (e.g. milk, bread)').fill('Milk');
-	await page.getByRole('button', { name: 'Add' }).click();
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 
-	// Move to Shop — Garlic (marked have) and Salt & pepper (staple default) must be absent
+	// Move to Shop — Garlic (marked have) and Salt & pepper / Olive oil / Bread (staples have=true) must be absent;
+	// Aubergine, Fish fingers, Eggs (unticked staple), and Milk must be present.
 	await page.getByRole('link', { name: /3 Shop/i }).click();
 	await expect(page).toHaveURL(/\/shop/);
 	await expect(page.getByText('Garlic')).toHaveCount(0);
 	await expect(page.getByText('Salt & pepper')).toHaveCount(0);
+	await expect(page.getByText('Olive oil')).toHaveCount(0);
+	await expect(page.getByText('Leftovers')).toHaveCount(0);
 	await expect(page.getByText('Aubergine')).toBeVisible();
+	await expect(page.getByText('Fish fingers')).toBeVisible();
+	await expect(page.getByText('Eggs')).toBeVisible();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 
 	// Tick Aubergine off

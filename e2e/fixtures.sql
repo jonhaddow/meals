@@ -1,9 +1,13 @@
 INSERT INTO user (email, name) VALUES ('alex@example.com', 'Alex');
 
-INSERT INTO quick_meal (label, sort_order) VALUES
-	('Pizza', 0),
-	('Fish fingers', 1),
-	('Leftovers', 2);
+INSERT INTO quick_meal (label, sort_order, skip_shop) VALUES
+	('Pizza', 0, 0),
+	('Fish fingers', 1, 0),
+	('Leftovers', 2, 1);
+
+INSERT INTO staple_item (label, item_key) VALUES
+	('Olive oil', 'olive oil'),
+	('Eggs', 'eggs');
 
 INSERT INTO recipe (name, slug, servings, tags, directions, hidden, source_hash, updated_at) VALUES
 	('Tomato Pasta', 'tomato-pasta', '4 servings', '["Pasta"]', '["Boil pasta.", "Warm tomatoes with garlic and stir through."]', 0, 'seed1', '2026-12-20T00:00:00.000Z'),

@@ -42,6 +42,7 @@ export const actions: Actions = {
 			.trim()
 			.slice(0, 120);
 		const saveQuick = form.get('saveQuick') === '1';
+		const skipShop = form.get('skipShop') === '1';
 
 		let recipeId: number | null = null;
 		let label = customLabel;
@@ -72,7 +73,10 @@ export const actions: Actions = {
 		});
 
 		if (saveQuick && !recipeId && label) {
-			await locals.db.insert(quickMeal).values({ label }).onConflictDoNothing();
+			await locals.db
+				.insert(quickMeal)
+				.values({ label, skipShop })
+				.onConflictDoUpdate({ target: quickMeal.label, set: { skipShop } });
 		}
 
 		return { ok: true };
@@ -91,6 +95,15 @@ export const actions: Actions = {
 		const id = Number(form.get('id'));
 		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid quick meal' });
 		await locals.db.delete(quickMeal).where(eq(quickMeal.id, id));
+		return { ok: true };
+	},
+
+	toggleQuickSkipShop: async ({ request, locals }) => {
+		const form = await request.formData();
+		const id = Number(form.get('id'));
+		const skipShop = form.get('skipShop') === '1';
+		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid quick meal' });
+		await locals.db.update(quickMeal).set({ skipShop }).where(eq(quickMeal.id, id));
 		return { ok: true };
 	},
 

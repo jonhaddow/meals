@@ -1,4 +1,4 @@
-import type { CombinedIngredient, IngredientGroup } from './types.ts';
+import type { CheckGroup, CombinedIngredient } from './types.ts';
 
 export interface IngredientOccurrence {
 	recipeName: string;
@@ -7,14 +7,16 @@ export interface IngredientOccurrence {
 	name: string;
 	qty: number | null;
 	unit: string | null;
-	group: IngredientGroup;
+	group: CheckGroup;
 	optional: boolean;
+	fromRecipe?: boolean;
 }
 
-const GROUP_RANK: Record<IngredientGroup, number> = {
+const GROUP_RANK: Record<CheckGroup, number> = {
 	fresh: 0,
 	cupboard: 1,
-	staple: 2
+	quick: 2,
+	staple: 3
 };
 
 function fmtNum(n: number): string {
@@ -122,9 +124,10 @@ export function combineIngredients(
 
 	const combined: CombinedIngredient[] = [];
 	for (const [itemKey, rows] of byKey) {
-		let group: IngredientGroup = rows[0].group;
+		let group: CheckGroup = rows[0].group;
 		let bestName = rows[0].name;
 		let optionalOnly = true;
+		let fromRecipe = false;
 		const sourceSet = new Set<string>();
 		const rawLines: string[] = [];
 
@@ -132,6 +135,7 @@ export function combineIngredients(
 			if (GROUP_RANK[r.group] < GROUP_RANK[group]) group = r.group;
 			if (r.name.length < bestName.length && r.name.trim()) bestName = r.name;
 			if (!r.optional) optionalOnly = false;
+			if (r.fromRecipe !== false) fromRecipe = true;
 			sourceSet.add(r.recipeName);
 			if (!rawLines.includes(r.rawLine)) rawLines.push(r.rawLine);
 		}
@@ -146,6 +150,7 @@ export function combineIngredients(
 			sources: [...sourceSet],
 			rawLines,
 			optionalOnly,
+			fromRecipe,
 			have,
 			bought: boughtKeys.has(itemKey)
 		});
