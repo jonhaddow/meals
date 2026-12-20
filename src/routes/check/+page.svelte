@@ -182,7 +182,7 @@
 
 <div class="ticket-group">
 	<div class="group-head">
-		<span>Staples check · untick if low</span>
+		<span>Staples check</span>
 		<button type="button" class="group-action" onclick={() => (staplesOpen = !staplesOpen)}>
 			{staplesOpen ? 'Hide' : `Show ${staples.length}`}
 		</button>
