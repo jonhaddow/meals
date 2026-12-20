@@ -1,0 +1,32 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "meals",
+	"compatibility_date": "2026-10-03",
+	"compatibility_flags": ["nodejs_als"],
+	"assets": {
+		"binding": "ASSETS"
+	},
+	// Only served on meals.app.haddow.me (sign-in sends people back there).
+	"workers_dev": false,
+	"routes": [{ "pattern": "meals.app.haddow.me", "custom_domain": true }],
+	// Keeps request logs and console output (Workers Logs, free tier) for debugging.
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		"APP_ORIGIN": "https://meals.app.haddow.me",
+		// Public OAuth client ID; the secret is a Worker secret (GOOGLE_CLIENT_SECRET).
+		"GOOGLE_CLIENT_ID": "856408914710-dgcs4pkdkahr6jchr0pefodiobhjrmv4.apps.googleusercontent.com"
+	},
+	// Off: branch previews would share the live D1 database.
+	"preview_urls": false,
+	"d1_databases": [
+		{
+			// Created with --jurisdiction eu, so the data stays in the EU.
+			"binding": "DB",
+			"database_name": "meals",
+			"database_id": "c41d877d-67b3-47fe-990f-be9011efe172",
+			"migrations_dir": "drizzle"
+		}
+	]
+}
