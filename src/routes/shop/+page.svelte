@@ -78,14 +78,17 @@
 						pendingItems.add(item.itemKey);
 						itemOverrides.set(item.itemKey, next);
 						return async ({ result, update }) => {
-							pendingItems.delete(item.itemKey);
-							if (result.type === 'failure' || result.type === 'error') {
+							try {
+								if (result.type === 'failure' || result.type === 'error') {
+									itemOverrides.delete(item.itemKey);
+									actionError = 'Could not save change.';
+									return;
+								}
+								await update({ reset: false });
 								itemOverrides.delete(item.itemKey);
-								actionError = 'Could not save change.';
-								return;
+							} finally {
+								pendingItems.delete(item.itemKey);
 							}
-							await update({ reset: false });
-							itemOverrides.delete(item.itemKey);
 						};
 					}}
 				>
@@ -122,14 +125,17 @@
 						pendingExtras.add(extra.id);
 						extraOverrides.set(extra.id, next);
 						return async ({ result, update }) => {
-							pendingExtras.delete(extra.id);
-							if (result.type === 'failure' || result.type === 'error') {
+							try {
+								if (result.type === 'failure' || result.type === 'error') {
+									extraOverrides.delete(extra.id);
+									actionError = 'Could not save change.';
+									return;
+								}
+								await update({ reset: false });
 								extraOverrides.delete(extra.id);
-								actionError = 'Could not save change.';
-								return;
+							} finally {
+								pendingExtras.delete(extra.id);
 							}
-							await update({ reset: false });
-							extraOverrides.delete(extra.id);
 						};
 					}}
 				>

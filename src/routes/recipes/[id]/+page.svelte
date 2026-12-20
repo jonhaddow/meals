@@ -87,7 +87,7 @@
 	.back-link {
 		font: 600 11px/1 var(--font-mono);
 		text-transform: uppercase;
-		color: var(--cobalt);
+		color: var(--cobalt-ink);
 		text-decoration: none;
 	}
 

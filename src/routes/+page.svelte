@@ -319,7 +319,7 @@
 	.day-name {
 		font: 600 11px/1 var(--font-mono);
 		text-transform: uppercase;
-		color: var(--cobalt);
+		color: var(--cobalt-ink);
 		letter-spacing: 0.05em;
 	}
 
@@ -368,7 +368,7 @@
 	}
 
 	.meal-link:hover {
-		color: var(--cobalt);
+		color: var(--cobalt-ink);
 	}
 
 	.entry-del {

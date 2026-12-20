@@ -75,14 +75,17 @@
 							pending.add(item.itemKey);
 							overrides.set(item.itemKey, next);
 							return async ({ result, update }) => {
-								pending.delete(item.itemKey);
-								if (result.type === 'failure' || result.type === 'error') {
+								try {
+									if (result.type === 'failure' || result.type === 'error') {
+										overrides.delete(item.itemKey);
+										actionError = 'Could not save change.';
+										return;
+									}
+									await update({ reset: false });
 									overrides.delete(item.itemKey);
-									actionError = 'Could not save change.';
-									return;
+								} finally {
+									pending.delete(item.itemKey);
 								}
-								await update({ reset: false });
-								overrides.delete(item.itemKey);
 							};
 						}}
 					>
