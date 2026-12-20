@@ -83,8 +83,7 @@ export type QuickMeal = typeof quickMeal.$inferSelect;
 export const stapleItem = sqliteTable('staple_item', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	label: text('label').notNull(),
-	itemKey: text('item_key').notNull().unique(),
-	sortOrder: integer('sort_order').notNull().default(0)
+	itemKey: text('item_key').notNull().unique()
 });
 
 export type StapleItem = typeof stapleItem.$inferSelect;

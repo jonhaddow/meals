@@ -67,7 +67,7 @@ describe('meals server helpers', () => {
 				name: 'Olive oil',
 				qty: 1,
 				unit: 'tbsp',
-				group: 'cupboard',
+				group: 'fresh',
 				optional: false
 			}
 		]);
@@ -93,13 +93,20 @@ describe('meals server helpers', () => {
 		lists = await getWeekLists(db, WEEK);
 		expect(lists.items.find((i) => i.itemKey === 'eggs')!.have).toBe(false);
 
-		// Promote Olive oil to staple -> moves to staple and defaults to have=true
+		// Promote fresh Olive oil to staple -> moves to staple and defaults to have=true
 		await promoteToStaple(db, WEEK, 'olive oil', 'Olive oil');
 		lists = await getWeekLists(db, WEEK);
 		const oil = lists.items.find((i) => i.itemKey === 'olive oil')!;
 		expect(oil.group).toBe('staple');
 		expect(oil.have).toBe(true);
 		expect(oil.fromRecipe).toBe(true);
+
+		// Demoting Olive oil back out of staple preserves its original fresh group
+		await demoteFromStaple(db, WEEK, 'olive oil');
+		lists = await getWeekLists(db, WEEK);
+		const oilAfter = lists.items.find((i) => i.itemKey === 'olive oil')!;
+		expect(oilAfter.group).toBe('fresh');
+		expect(oilAfter.have).toBe(false);
 
 		// Demote Lemon juice out of staple -> moves to cupboard and defaults to have=false
 		await demoteFromStaple(db, WEEK, 'lemon juice');

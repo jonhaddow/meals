@@ -68,7 +68,7 @@ export async function getWeekLists(
 			.where(eq(extraItem.weekStart, weekStart))
 			.orderBy(asc(extraItem.id)),
 		db.select({ label: quickMeal.label, skipShop: quickMeal.skipShop }).from(quickMeal),
-		db.select().from(stapleItem).orderBy(asc(stapleItem.sortOrder), asc(stapleItem.label))
+		db.select().from(stapleItem)
 	]);
 
 	const recipeIds = [
@@ -79,6 +79,7 @@ export async function getWeekLists(
 	const skipShopLabels = new Set(
 		quickMeals.filter((q) => q.skipShop).map((q) => q.label.trim().toLowerCase())
 	);
+	const stapleKeys = new Set(staples.map((s) => s.itemKey));
 
 	const occurrences: IngredientOccurrence[] = [];
 	if (recipeIds.length > 0) {
@@ -103,7 +104,7 @@ export async function getWeekLists(
 				name: row.name,
 				qty: row.qty,
 				unit: row.unit,
-				group: row.group,
+				group: stapleKeys.has(row.itemKey.trim().toLowerCase()) ? 'staple' : row.group,
 				optional: row.optional,
 				fromRecipe: true
 			});
@@ -180,10 +181,6 @@ export async function toggleShopMark(db: DB, weekStart: string, itemKey: string,
 
 export async function promoteToStaple(db: DB, weekStart: string, itemKey: string, label: string) {
 	await db.batch([
-		db
-			.update(recipeIngredient)
-			.set({ group: 'staple' })
-			.where(eq(recipeIngredient.itemKey, itemKey)),
 		db.insert(stapleItem).values({ label, itemKey }).onConflictDoNothing(),
 		db
 			.delete(checkMark)
