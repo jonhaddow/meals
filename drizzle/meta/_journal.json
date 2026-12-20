@@ -15,6 +15,13 @@
       "when": 1797774839562,
       "tag": "0001_famous_loners",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797787636536,
+      "tag": "0002_smart_bloodstrike",
+      "breakpoints": true
     }
   ]
 }

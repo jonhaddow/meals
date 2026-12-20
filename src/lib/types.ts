@@ -1,5 +1,6 @@
 export const INGREDIENT_GROUPS = ['fresh', 'cupboard', 'staple'] as const;
 export type IngredientGroup = (typeof INGREDIENT_GROUPS)[number];
+export type CheckGroup = IngredientGroup | 'quick';
 
 export const PLAN_SLOTS = ['main', 'kids'] as const;
 export type PlanSlot = (typeof PLAN_SLOTS)[number];
@@ -34,11 +35,12 @@ export interface ImportBundle {
 export interface CombinedIngredient {
 	itemKey: string;
 	name: string;
-	group: IngredientGroup;
+	group: CheckGroup;
 	qtyLabel: string;
 	sources: string[];
 	rawLines: string[];
 	optionalOnly: boolean;
+	fromRecipe: boolean;
 	have: boolean;
 	bought: boolean;
 }

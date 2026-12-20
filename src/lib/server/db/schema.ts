@@ -73,10 +73,21 @@ export type RecipeIngredient = typeof recipeIngredient.$inferSelect;
 export const quickMeal = sqliteTable('quick_meal', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	label: text('label').notNull().unique(),
-	sortOrder: integer('sort_order').notNull().default(0)
+	sortOrder: integer('sort_order').notNull().default(0),
+	skipShop: integer('skip_shop', { mode: 'boolean' }).notNull().default(false)
 });
 
 export type QuickMeal = typeof quickMeal.$inferSelect;
+
+/** Standing household staples checked each week to ensure they are topped up. */
+export const stapleItem = sqliteTable('staple_item', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	label: text('label').notNull(),
+	itemKey: text('item_key').notNull().unique(),
+	sortOrder: integer('sort_order').notNull().default(0)
+});
+
+export type StapleItem = typeof stapleItem.$inferSelect;
 
 /** Planned entries for each day (0 = Mon .. 6 = Sun) of a week starting on Monday. */
 export const planEntry = sqliteTable(

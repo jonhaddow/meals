@@ -6,7 +6,8 @@ import {
 	quickMeal,
 	recipe,
 	recipeIngredient,
-	shopMark
+	shopMark,
+	stapleItem
 } from './db/schema.ts';
 import type { DB } from './db/index.ts';
 import { combineIngredients, type IngredientOccurrence } from '#lib/combine.ts';
@@ -48,9 +49,9 @@ export async function getWeekLists(
 	haveCount: number;
 	plannedRecipeCount: number;
 }> {
-	const [entries, checks, shops, extras] = await Promise.all([
+	const [entries, checks, shops, extras, quickMeals, staples] = await Promise.all([
 		db
-			.select({ recipeId: planEntry.recipeId, label: planEntry.label })
+			.select({ recipeId: planEntry.recipeId, label: planEntry.label, slot: planEntry.slot })
 			.from(planEntry)
 			.where(eq(planEntry.weekStart, weekStart)),
 		db
@@ -65,7 +66,9 @@ export async function getWeekLists(
 			.select({ id: extraItem.id, label: extraItem.label, bought: extraItem.bought })
 			.from(extraItem)
 			.where(eq(extraItem.weekStart, weekStart))
-			.orderBy(asc(extraItem.id))
+			.orderBy(asc(extraItem.id)),
+		db.select({ label: quickMeal.label, skipShop: quickMeal.skipShop }).from(quickMeal),
+		db.select().from(stapleItem).orderBy(asc(stapleItem.sortOrder), asc(stapleItem.label))
 	]);
 
 	const recipeIds = [
@@ -73,8 +76,11 @@ export async function getWeekLists(
 	];
 	const checkMarks = new Map(checks.map((c) => [c.itemKey, c.have]));
 	const boughtKeys = new Set(shops.map((s) => s.itemKey));
+	const skipShopLabels = new Set(
+		quickMeals.filter((q) => q.skipShop).map((q) => q.label.trim().toLowerCase())
+	);
 
-	let occurrences: IngredientOccurrence[] = [];
+	const occurrences: IngredientOccurrence[] = [];
 	if (recipeIds.length > 0) {
 		const recipeNames = new Map<number, string>();
 		for (const e of entries) {
@@ -89,16 +95,50 @@ export async function getWeekLists(
 				.where(inArray(recipeIngredient.recipeId, recipeIds.slice(i, i + 50)));
 			ingRows.push(...chunk);
 		}
-		occurrences = ingRows.map((row) => ({
-			recipeName: recipeNames.get(row.recipeId) ?? 'Recipe',
-			rawLine: row.rawLine,
-			itemKey: row.itemKey,
-			name: row.name,
-			qty: row.qty,
-			unit: row.unit,
-			group: row.group,
-			optional: row.optional
-		}));
+		for (const row of ingRows) {
+			occurrences.push({
+				recipeName: recipeNames.get(row.recipeId) ?? 'Recipe',
+				rawLine: row.rawLine,
+				itemKey: row.itemKey,
+				name: row.name,
+				qty: row.qty,
+				unit: row.unit,
+				group: row.group,
+				optional: row.optional,
+				fromRecipe: true
+			});
+		}
+	}
+
+	for (const e of entries) {
+		if (e.recipeId != null) continue;
+		const norm = e.label.trim().toLowerCase();
+		if (!norm || skipShopLabels.has(norm)) continue;
+		occurrences.push({
+			recipeName: e.slot === 'kids' ? 'Kids meal' : 'Quick meal',
+			rawLine: e.label,
+			itemKey: `quick:${norm}`,
+			name: e.label,
+			qty: 1,
+			unit: null,
+			group: 'quick',
+			optional: false,
+			fromRecipe: false
+		});
+	}
+
+	for (const s of staples) {
+		occurrences.push({
+			recipeName: 'Weekly staple',
+			rawLine: s.label,
+			itemKey: s.itemKey,
+			name: s.label,
+			qty: null,
+			unit: null,
+			group: 'staple',
+			optional: false,
+			fromRecipe: false
+		});
 	}
 
 	const items = combineIngredients(occurrences, checkMarks, boughtKeys);
@@ -136,4 +176,37 @@ export async function toggleShopMark(db: DB, weekStart: string, itemKey: string,
 			.delete(shopMark)
 			.where(and(eq(shopMark.weekStart, weekStart), eq(shopMark.itemKey, itemKey)));
 	}
+}
+
+export async function promoteToStaple(db: DB, weekStart: string, itemKey: string, label: string) {
+	await db.batch([
+		db
+			.update(recipeIngredient)
+			.set({ group: 'staple' })
+			.where(eq(recipeIngredient.itemKey, itemKey)),
+		db.insert(stapleItem).values({ label, itemKey }).onConflictDoNothing(),
+		db
+			.delete(checkMark)
+			.where(and(eq(checkMark.weekStart, weekStart), eq(checkMark.itemKey, itemKey))),
+		db.delete(shopMark).where(and(eq(shopMark.weekStart, weekStart), eq(shopMark.itemKey, itemKey)))
+	]);
+}
+
+export async function demoteFromStaple(db: DB, weekStart: string, itemKey: string) {
+	await db.batch([
+		db.delete(stapleItem).where(eq(stapleItem.itemKey, itemKey)),
+		db
+			.update(recipeIngredient)
+			.set({ group: 'cupboard' })
+			.where(and(eq(recipeIngredient.itemKey, itemKey), eq(recipeIngredient.group, 'staple'))),
+		db
+			.delete(checkMark)
+			.where(and(eq(checkMark.weekStart, weekStart), eq(checkMark.itemKey, itemKey)))
+	]);
+}
+
+export async function addStapleItem(db: DB, weekStart: string, label: string) {
+	const itemKey = label.trim().toLowerCase();
+	if (!itemKey) return;
+	await promoteToStaple(db, weekStart, itemKey, label.trim());
 }
