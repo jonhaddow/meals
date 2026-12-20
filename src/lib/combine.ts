@@ -108,7 +108,7 @@ export function formatQtyBuckets(rows: Array<{ qty: number | null; unit: string 
  */
 export function combineIngredients(
 	occurrences: IngredientOccurrence[],
-	haveKeys: Set<string>,
+	checkMarks: Map<string, boolean>,
 	boughtKeys: Set<string>
 ): CombinedIngredient[] {
 	const byKey = new Map<string, IngredientOccurrence[]>();
@@ -136,6 +136,8 @@ export function combineIngredients(
 			if (!rawLines.includes(r.rawLine)) rawLines.push(r.rawLine);
 		}
 
+		const have = checkMarks.has(itemKey) ? checkMarks.get(itemKey)! : group === 'staple';
+
 		combined.push({
 			itemKey,
 			name: bestName,
@@ -144,7 +146,7 @@ export function combineIngredients(
 			sources: [...sourceSet],
 			rawLines,
 			optionalOnly,
-			have: haveKeys.has(itemKey),
+			have,
 			bought: boughtKeys.has(itemKey)
 		});
 	}

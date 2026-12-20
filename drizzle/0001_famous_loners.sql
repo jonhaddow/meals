@@ -1,0 +1,1 @@
+ALTER TABLE `check_mark` ADD `have` integer DEFAULT true NOT NULL;

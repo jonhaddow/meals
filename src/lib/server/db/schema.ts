@@ -95,12 +95,13 @@ export const planEntry = sqliteTable(
 
 export type PlanEntry = typeof planEntry.$inferSelect;
 
-/** Ingredient keys marked as already in the kitchen for a given week. */
+/** Explicit kitchen-stock overrides per week (staples default to have=true, others false). */
 export const checkMark = sqliteTable(
 	'check_mark',
 	{
 		weekStart: text('week_start').notNull(),
-		itemKey: text('item_key').notNull()
+		itemKey: text('item_key').notNull(),
+		have: integer('have', { mode: 'boolean' }).notNull().default(true)
 	},
 	(t) => [primaryKey({ columns: [t.weekStart, t.itemKey] })]
 );
