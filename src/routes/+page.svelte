@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import RecipeThumb from '#lib/components/RecipeThumb.svelte';
 	import type { PlanSlot } from '#lib/types.ts';
 
 	let { data }: PageProps = $props();
@@ -32,10 +33,6 @@
 
 	const plannedDays = $derived(
 		data.days.filter((d) => (entriesByDay[d.index]?.length ?? 0) > 0).length
-	);
-
-	const nextEmptyDay = $derived(
-		data.days.find((d) => (entriesByDay[d.index]?.length ?? 0) === 0) ?? data.days[0]
 	);
 
 	const filteredRecipes = $derived.by(() => {
@@ -120,21 +117,6 @@
 		</div>
 	{/each}
 </div>
-
-{#if data.quickMeals.length > 0}
-	<div class="quick-bar">
-		<span class="section-title">Quick → {nextEmptyDay.name}:</span>
-		{#each data.quickMeals as qm (qm.id)}
-			<form method="POST" action="?/addEntry&week={data.weekStart}" use:enhance>
-				<input type="hidden" name="weekStart" value={data.weekStart} />
-				<input type="hidden" name="day" value={nextEmptyDay.index} />
-				<input type="hidden" name="slot" value="main" />
-				<input type="hidden" name="label" value={qm.label} />
-				<button class="quick-chip" type="submit">{qm.label}</button>
-			</form>
-		{/each}
-	</div>
-{/if}
 
 <a class="btn-primary" href="/check?week={data.weekStart}">Check kitchen stock →</a>
 
@@ -330,10 +312,13 @@
 									<input type="hidden" name="slot" value={slot} />
 									<input type="hidden" name="recipeId" value={rec.id} />
 									<button class="pick-btn" type="submit">
-										<span class="pick-name">{rec.name}</span>
-										{#if rec.servings}
-											<span class="pick-meta">{rec.servings}</span>
-										{/if}
+										<RecipeThumb id={rec.id} name={rec.name} imageUrl={rec.imageUrl} />
+										<span class="item-main">
+											<span class="pick-name">{rec.name}</span>
+											{#if rec.servings}
+												<span class="pick-meta">{rec.servings}</span>
+											{/if}
+										</span>
 									</button>
 								</form>
 							{/each}
@@ -456,30 +441,6 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-	}
-
-	.quick-bar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		align-items: center;
-	}
-
-	.quick-chip {
-		appearance: none;
-		min-height: 34px;
-		font: 500 11px/1 var(--font-mono);
-		color: var(--ink);
-		background: var(--surface);
-		border: 1px solid var(--rule);
-		padding: 6px 10px;
-		border-radius: 2px;
-		cursor: pointer;
-	}
-
-	.quick-chip:active {
-		background: var(--cobalt-tint);
-		border-color: var(--cobalt-ink);
 	}
 
 	.slot-toggle {
@@ -617,10 +578,10 @@
 		border: 0;
 		background: var(--surface);
 		text-align: left;
-		padding: 10px 11px;
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
+		padding: 9px 11px;
+		display: grid;
+		grid-template-columns: 44px 1fr;
+		align-items: center;
 		gap: 10px;
 		cursor: pointer;
 	}
@@ -635,8 +596,7 @@
 	}
 
 	.pick-meta {
-		font: 400 10px/1 var(--font-mono);
+		font: 400 11px/1.3 var(--font-mono);
 		color: var(--ink-muted);
-		white-space: nowrap;
 	}
 </style>

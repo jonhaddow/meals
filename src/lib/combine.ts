@@ -140,7 +140,7 @@ export function combineIngredients(
 			if (!rawLines.includes(r.rawLine)) rawLines.push(r.rawLine);
 		}
 
-		const have = checkMarks.has(itemKey) ? checkMarks.get(itemKey)! : group === 'staple';
+		const have = checkMarks.get(itemKey) ?? false;
 
 		combined.push({
 			itemKey,

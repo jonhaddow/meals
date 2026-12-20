@@ -80,43 +80,43 @@ describe('meals server helpers', () => {
 		});
 
 		// Add a standing weekly staple
-		await addStapleItem(db, WEEK, 'Eggs');
+		await addStapleItem(db, 'Eggs');
 
 		let lists = await getWeekLists(db, WEEK);
 		const eggs = lists.items.find((i) => i.itemKey === 'eggs')!;
 		expect(eggs.group).toBe('staple');
-		expect(eggs.have).toBe(true);
+		expect(eggs.have).toBe(false);
 		expect(eggs.fromRecipe).toBe(false);
 
-		// Untick Eggs (running low) -> becomes needed
-		await toggleCheckMark(db, WEEK, 'eggs', false);
+		// Tick Eggs as in the kitchen -> marked have
+		await toggleCheckMark(db, WEEK, 'eggs', true);
 		lists = await getWeekLists(db, WEEK);
-		expect(lists.items.find((i) => i.itemKey === 'eggs')!.have).toBe(false);
+		expect(lists.items.find((i) => i.itemKey === 'eggs')!.have).toBe(true);
 
-		// Promote fresh Olive oil to staple -> moves to staple and defaults to have=true
-		await promoteToStaple(db, WEEK, 'olive oil', 'Olive oil');
+		// Promote fresh Olive oil to staple -> moves to staple and starts unticked
+		await promoteToStaple(db, 'olive oil', 'Olive oil');
 		lists = await getWeekLists(db, WEEK);
 		const oil = lists.items.find((i) => i.itemKey === 'olive oil')!;
 		expect(oil.group).toBe('staple');
-		expect(oil.have).toBe(true);
+		expect(oil.have).toBe(false);
 		expect(oil.fromRecipe).toBe(true);
 
 		// Demoting Olive oil back out of staple preserves its original fresh group
-		await demoteFromStaple(db, WEEK, 'olive oil');
+		await demoteFromStaple(db, 'olive oil');
 		lists = await getWeekLists(db, WEEK);
 		const oilAfter = lists.items.find((i) => i.itemKey === 'olive oil')!;
 		expect(oilAfter.group).toBe('fresh');
 		expect(oilAfter.have).toBe(false);
 
 		// Demote Lemon juice out of staple -> moves to cupboard and defaults to have=false
-		await demoteFromStaple(db, WEEK, 'lemon juice');
+		await demoteFromStaple(db, 'lemon juice');
 		lists = await getWeekLists(db, WEEK);
 		const lemon = lists.items.find((i) => i.itemKey === 'lemon juice')!;
 		expect(lemon.group).toBe('cupboard');
 		expect(lemon.have).toBe(false);
 
 		// Demote standing-only staple Eggs -> removed completely
-		await demoteFromStaple(db, WEEK, 'eggs');
+		await demoteFromStaple(db, 'eggs');
 		lists = await getWeekLists(db, WEEK);
 		expect(lists.items.find((i) => i.itemKey === 'eggs')).toBeUndefined();
 	});

@@ -40,13 +40,20 @@
 
 /* The app fills the viewport and scrolls inside .scroll, so iOS standalone
    never drifts the header after a keyboard or sheet closes. */
+html {
+	background: var(--cobalt);
+}
+
+body {
+	background: var(--paper);
+}
+
 html,
 body {
 	height: 100%;
 	margin: 0;
 	padding: 0;
 	overflow: hidden;
-	background: var(--paper);
 	color: var(--ink);
 	font-family: var(--font-sans);
 	font-variant-numeric: tabular-nums;
@@ -609,6 +616,7 @@ a {
 }
 
 @media (min-width: 600px) {
+	html,
 	body {
 		background: var(--outer-bg);
 	}

@@ -105,7 +105,7 @@ export const planEntry = sqliteTable(
 
 export type PlanEntry = typeof planEntry.$inferSelect;
 
-/** Explicit kitchen-stock overrides per week (staples default to have=true, others false). */
+/** Kitchen-stock ticks per week (all items default to have=false until ticked). */
 export const checkMark = sqliteTable(
 	'check_mark',
 	{

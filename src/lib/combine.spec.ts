@@ -69,7 +69,7 @@ describe('combineIngredients', () => {
 		expect(out[1].have).toBe(false);
 	});
 
-	it('defaults staples to have=true unless explicitly marked needed', () => {
+	it('defaults staples to have=false (unticked) until marked in kitchen', () => {
 		const out = combineIngredients(
 			[
 				{
@@ -86,6 +86,6 @@ describe('combineIngredients', () => {
 			new Map(),
 			new Set()
 		);
-		expect(out[0].have).toBe(true);
+		expect(out[0].have).toBe(false);
 	});
 });

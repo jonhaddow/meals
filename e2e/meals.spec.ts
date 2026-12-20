@@ -34,18 +34,26 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await expect(page.getByRole('button', { name: /^Fish fingers\b/i })).toBeVisible();
 	await expect(page.getByText('Leftovers')).toHaveCount(0);
 
-	// Weekly staples check is visible: Eggs starts topped up (have=true); untick it to add to Shop
+	// Weekly staples start unticked (have=false); tick Olive oil and Salt & pepper as have, leave Eggs needed
 	const eggsBtn = page.getByRole('button', { name: /^Eggs\b/i });
-	await expect(eggsBtn).toHaveAttribute('aria-pressed', 'true');
-	await eggsBtn.click();
 	await expect(eggsBtn).toHaveAttribute('aria-pressed', 'false');
+	await page.getByRole('button', { name: /^Olive oil\b/i }).click();
+	await expect(page.getByRole('button', { name: /^Olive oil\b/i })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await page.getByRole('button', { name: /^Salt & pepper\b/i }).click();
+	await expect(page.getByRole('button', { name: /^Salt & pepper\b/i })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
 
-	// Add a new weekly staple
+	// Add a new weekly staple (starts unticked)
 	await page.getByPlaceholder('Add staple (e.g. milk, eggs)').fill('Bread');
 	await page.getByRole('button', { name: 'Add staple' }).click();
 	await expect(page.getByRole('button', { name: /^Bread\b/i })).toHaveAttribute(
 		'aria-pressed',
-		'true'
+		'false'
 	);
 
 	// Mark Garlic as have (optimistic!)
@@ -60,8 +68,8 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 
-	// Move to Shop — Garlic (marked have) and Salt & pepper / Olive oil / Bread (staples have=true) must be absent;
-	// Aubergine, Fish fingers, Eggs (unticked staple), and Milk must be present.
+	// Move to Shop — Garlic, Salt & pepper, and Olive oil (marked have) must be absent;
+	// Aubergine, Fish fingers, Eggs, Bread (unticked staples), and Milk must be present.
 	await page.getByRole('link', { name: /3 Shop/i }).click();
 	await expect(page).toHaveURL(/\/shop/);
 	await expect(page.getByText('Garlic')).toHaveCount(0);
@@ -71,6 +79,7 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await expect(page.getByText('Aubergine')).toBeVisible();
 	await expect(page.getByText('Fish fingers')).toBeVisible();
 	await expect(page.getByText('Eggs')).toBeVisible();
+	await expect(page.getByText('Bread')).toBeVisible();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 
 	// Tick Aubergine off
