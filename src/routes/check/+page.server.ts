@@ -54,20 +54,18 @@ export const actions: Actions = {
 		return { ok: true };
 	},
 
-	addStaple: async ({ request, locals, url }) => {
+	addStaple: async ({ request, locals }) => {
 		const form = await request.formData();
-		const weekStart = resolveWeek(url, form);
 		const label = String(form.get('label') ?? '')
 			.trim()
 			.slice(0, 120);
 		if (!label) return fail(400, { error: 'Enter a staple name' });
-		await addStapleItem(locals.db, weekStart, label);
+		await addStapleItem(locals.db, label);
 		return { ok: true };
 	},
 
-	promoteStaple: async ({ request, locals, url }) => {
+	promoteStaple: async ({ request, locals }) => {
 		const form = await request.formData();
-		const weekStart = resolveWeek(url, form);
 		const itemKey = String(form.get('itemKey') ?? '')
 			.trim()
 			.toLowerCase();
@@ -75,18 +73,17 @@ export const actions: Actions = {
 			.trim()
 			.slice(0, 120);
 		if (!itemKey || !label) return fail(400, { error: 'Missing item' });
-		await promoteToStaple(locals.db, weekStart, itemKey, label);
+		await promoteToStaple(locals.db, itemKey, label);
 		return { ok: true };
 	},
 
-	demoteStaple: async ({ request, locals, url }) => {
+	demoteStaple: async ({ request, locals }) => {
 		const form = await request.formData();
-		const weekStart = resolveWeek(url, form);
 		const itemKey = String(form.get('itemKey') ?? '')
 			.trim()
 			.toLowerCase();
 		if (!itemKey) return fail(400, { error: 'Missing item' });
-		await demoteFromStaple(locals.db, weekStart, itemKey);
+		await demoteFromStaple(locals.db, itemKey);
 		return { ok: true };
 	}
 };

@@ -179,31 +179,22 @@ export async function toggleShopMark(db: DB, weekStart: string, itemKey: string,
 	}
 }
 
-export async function promoteToStaple(db: DB, weekStart: string, itemKey: string, label: string) {
-	await db.batch([
-		db.insert(stapleItem).values({ label, itemKey }).onConflictDoNothing(),
-		db
-			.delete(checkMark)
-			.where(and(eq(checkMark.weekStart, weekStart), eq(checkMark.itemKey, itemKey))),
-		db.delete(shopMark).where(and(eq(shopMark.weekStart, weekStart), eq(shopMark.itemKey, itemKey)))
-	]);
+export async function promoteToStaple(db: DB, itemKey: string, label: string) {
+	await db.insert(stapleItem).values({ label, itemKey }).onConflictDoNothing();
 }
 
-export async function demoteFromStaple(db: DB, weekStart: string, itemKey: string) {
+export async function demoteFromStaple(db: DB, itemKey: string) {
 	await db.batch([
 		db.delete(stapleItem).where(eq(stapleItem.itemKey, itemKey)),
 		db
 			.update(recipeIngredient)
 			.set({ group: 'cupboard' })
-			.where(and(eq(recipeIngredient.itemKey, itemKey), eq(recipeIngredient.group, 'staple'))),
-		db
-			.delete(checkMark)
-			.where(and(eq(checkMark.weekStart, weekStart), eq(checkMark.itemKey, itemKey)))
+			.where(and(eq(recipeIngredient.itemKey, itemKey), eq(recipeIngredient.group, 'staple')))
 	]);
 }
 
-export async function addStapleItem(db: DB, weekStart: string, label: string) {
+export async function addStapleItem(db: DB, label: string) {
 	const itemKey = label.trim().toLowerCase();
 	if (!itemKey) return;
-	await promoteToStaple(db, weekStart, itemKey, label.trim());
+	await promoteToStaple(db, itemKey, label.trim());
 }

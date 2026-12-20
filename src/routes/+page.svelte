@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
-	import { SvelteSet } from 'svelte/reactivity';
+	import RecipeThumb from '#lib/components/RecipeThumb.svelte';
 	import type { PlanSlot } from '#lib/types.ts';
 
 	let { data }: PageProps = $props();
@@ -14,29 +14,6 @@
 	let skipShop = $state(false);
 	let managingQuick = $state(false);
 	let formError = $state<string | null>(null);
-	const brokenImages = new SvelteSet<number>();
-
-	function handleImgError(id: number) {
-		return (img: HTMLImageElement) => {
-			const onError = () => brokenImages.add(id);
-			img.addEventListener('error', onError);
-			return () => img.removeEventListener('error', onError);
-		};
-	}
-
-	function initials(name: string) {
-		return name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((w) => w[0]?.toUpperCase() ?? '')
-			.join('');
-	}
-
-	const palette = ['#1a45b8', '#115e59', '#3f6212', '#9a3412', '#475569'];
-	function colorFor(id: number) {
-		return palette[id % palette.length];
-	}
 
 	const entriesByDay = $derived.by(() => {
 		const map: Record<number, typeof data.entries> = {
@@ -335,18 +312,7 @@
 									<input type="hidden" name="slot" value={slot} />
 									<input type="hidden" name="recipeId" value={rec.id} />
 									<button class="pick-btn" type="submit">
-										<span class="thumb" style="background:{colorFor(rec.id)}" aria-hidden="true">
-											{#if rec.imageUrl && !brokenImages.has(rec.id)}
-												<img
-													src={rec.imageUrl}
-													alt=""
-													loading="lazy"
-													{@attach handleImgError(rec.id)}
-												/>
-											{:else}
-												{initials(rec.name)}
-											{/if}
-										</span>
+										<RecipeThumb id={rec.id} name={rec.name} imageUrl={rec.imageUrl} />
 										<span class="item-main">
 											<span class="pick-name">{rec.name}</span>
 											{#if rec.servings}
@@ -622,27 +588,6 @@
 
 	.pick-btn:active {
 		background: var(--cobalt-tint);
-	}
-
-	.thumb {
-		width: 44px;
-		height: 44px;
-		border-radius: 2px;
-		border: 1px solid var(--rule);
-		overflow: hidden;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font: 700 12px/1 var(--font-mono);
-		color: #fff;
-		flex-shrink: 0;
-	}
-
-	.thumb img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		display: block;
 	}
 
 	.pick-name {

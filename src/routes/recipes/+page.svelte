@@ -1,22 +1,14 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap } from 'svelte/reactivity';
+	import RecipeThumb from '#lib/components/RecipeThumb.svelte';
 
 	let { data, form }: PageProps = $props();
 
 	let search = $state('');
 	let showHidden = $state(false);
 	const hiddenOverrides = new SvelteMap<number, boolean>();
-	const brokenImages = new SvelteSet<number>();
-
-	function handleImgError(id: number) {
-		return (img: HTMLImageElement) => {
-			const onError = () => brokenImages.add(id);
-			img.addEventListener('error', onError);
-			return () => img.removeEventListener('error', onError);
-		};
-	}
 
 	const resolved = $derived(
 		data.recipes.map((r) => ({
@@ -36,20 +28,6 @@
 			return true;
 		});
 	});
-
-	function initials(name: string) {
-		return name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((w) => w[0]?.toUpperCase() ?? '')
-			.join('');
-	}
-
-	const palette = ['#1a45b8', '#115e59', '#3f6212', '#9a3412', '#475569'];
-	function colorFor(id: number) {
-		return palette[id % palette.length];
-	}
 </script>
 
 <svelte:head>
@@ -83,16 +61,8 @@
 	{:else}
 		{#each filtered as rec (rec.id)}
 			<div class="recipe-row" class:is-hidden={rec.hidden}>
-				<a
-					class="thumb"
-					style="background:{colorFor(rec.id)}"
-					href="/recipes/{rec.id}?week={data.weekStart}"
-				>
-					{#if rec.imageUrl && !brokenImages.has(rec.id)}
-						<img src={rec.imageUrl} alt="" loading="lazy" {@attach handleImgError(rec.id)} />
-					{:else}
-						{initials(rec.name)}
-					{/if}
+				<a class="thumb-link" href="/recipes/{rec.id}?week={data.weekStart}">
+					<RecipeThumb id={rec.id} name={rec.name} imageUrl={rec.imageUrl} />
 				</a>
 				<a class="item-main recipe-link" href="/recipes/{rec.id}?week={data.weekStart}">
 					<span class="item-name">{rec.name}</span>
@@ -182,26 +152,9 @@
 		opacity: 0.58;
 	}
 
-	.thumb {
-		width: 44px;
-		height: 44px;
-		border-radius: 2px;
-		border: 1px solid var(--rule);
-		overflow: hidden;
+	.thumb-link {
 		display: flex;
-		align-items: center;
-		justify-content: center;
-		font: 700 12px/1 var(--font-mono);
-		color: #fff;
 		text-decoration: none;
-		flex-shrink: 0;
-	}
-
-	.thumb img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		display: block;
 	}
 
 	.recipe-link {
