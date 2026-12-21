@@ -15,8 +15,8 @@
 	--ink-faint: light-dark(#76877d, #708378);
 	--border: light-dark(#dfe5db, #27342d);
 	--border-soft: light-dark(#ecf0e9, #202c26);
-	--accent: light-dark(#2d6a4f, #40916c);
-	--accent-hover: light-dark(#23553e, #52b788);
+	--accent: light-dark(#2d6a4f, #2d6a4f);
+	--accent-hover: light-dark(#23553e, #357a5b);
 	--accent-ink: light-dark(#1f513b, #74c69d);
 	--accent-tint: light-dark(#e5f1ea, #193025);
 	--accent-border: light-dark(#bfd9ca, #2c523f);
@@ -116,9 +116,10 @@ a {
 
 .header-top {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 10px;
+	gap: 8px 10px;
 }
 
 .brand {
@@ -144,10 +145,20 @@ a {
 }
 
 .header-right {
+	display: contents;
+}
+
+.week-controls {
+	order: 3;
+	width: 100%;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-width: 0;
+	justify-content: center;
+	gap: 6px;
+}
+
+.header-link {
+	order: 2;
 }
 
 .week-nav {
@@ -766,34 +777,20 @@ a {
 	}
 }
 
-/* Desktop layout */
-@media (min-width: 720px) {
-	.app-header {
-		flex-direction: row;
-		align-items: center;
-		justify-content: space-between;
-		padding: 12px 24px;
-		gap: 16px;
-	}
-
-	.header-top {
-		display: contents;
-	}
-
-	.brand {
-		order: 1;
-	}
-
-	.step-tabs {
+/* Tablet & Desktop layout */
+@media (min-width: 540px) {
+	.week-controls {
 		order: 2;
 		width: auto;
-		min-width: 320px;
+		margin-left: auto;
 	}
 
-	.header-right {
+	.header-link {
 		order: 3;
 	}
+}
 
+@media (min-width: 720px) {
 	.page-body {
 		padding: 24px 24px 48px;
 		gap: 18px;
@@ -815,5 +812,48 @@ a {
 		max-height: 82dvh;
 		padding-bottom: 0;
 		border: 1px solid var(--border);
+	}
+}
+
+@media (min-width: 860px) {
+	.app-header {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px 24px;
+		gap: 16px;
+	}
+
+	.header-top {
+		display: contents;
+	}
+
+	.brand {
+		order: 1;
+	}
+
+	.step-tabs {
+		order: 2;
+		width: auto;
+	}
+
+	.step-tab {
+		padding: 6px 14px;
+	}
+
+	.header-right {
+		order: 3;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.week-controls {
+		order: 1;
+		margin-left: 0;
+	}
+
+	.header-link {
+		order: 2;
 	}
 }

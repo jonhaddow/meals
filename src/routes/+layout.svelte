@@ -106,18 +106,24 @@
 					</a>
 
 					<div class="header-right">
-						<div class="week-nav" aria-label="Week">
-							<a class="week-arrow" href="{weekNavBase}?week={prevWeek}" aria-label="Previous week">
-								‹
-							</a>
-							<span class="week-range">{formatWeekRange(data.weekStart)}</span>
-							<a class="week-arrow" href="{weekNavBase}?week={nextWeek}" aria-label="Next week">
-								›
-							</a>
+						<div class="week-controls">
+							<div class="week-nav" aria-label="Week">
+								<a
+									class="week-arrow"
+									href="{weekNavBase}?week={prevWeek}"
+									aria-label="Previous week"
+								>
+									‹
+								</a>
+								<span class="week-range">{formatWeekRange(data.weekStart)}</span>
+								<a class="week-arrow" href="{weekNavBase}?week={nextWeek}" aria-label="Next week">
+									›
+								</a>
+							</div>
+							{#if !isCurrentWeek}
+								<a class="today-link" href="{weekNavBase}?week={data.currentWeekStart}">Today</a>
+							{/if}
 						</div>
-						{#if !isCurrentWeek}
-							<a class="today-link" href="{weekNavBase}?week={data.currentWeekStart}">Today</a>
-						{/if}
 						<a
 							class="header-link"
 							class:active={activePath.startsWith('/recipes')}

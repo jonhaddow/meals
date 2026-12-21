@@ -170,18 +170,19 @@
 	.day-btns {
 		padding: 12px 14px;
 		display: grid;
-		grid-template-columns: repeat(7, 1fr);
-		gap: 6px;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 5px;
 	}
 
 	.day-chip {
 		appearance: none;
 		width: 100%;
+		min-width: 0;
 		min-height: 40px;
 		border: 1px solid var(--border);
 		background: var(--surface-subtle);
 		color: var(--ink);
-		padding: 8px 4px;
+		padding: 8px 2px;
 		border-radius: var(--radius-sm);
 		font: 600 12px/1 var(--font-sans);
 		display: inline-flex;
@@ -208,7 +209,14 @@
 	}
 
 	.day-check {
+		display: none;
 		font-size: 11px;
+	}
+
+	@media (min-width: 480px) {
+		.day-check {
+			display: inline;
+		}
 	}
 
 	.recipe-columns {

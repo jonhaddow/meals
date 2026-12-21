@@ -127,8 +127,11 @@
 								use:enhance={() => {
 									removingIds.add(entry.id);
 									return async ({ update }) => {
-										await update();
-										removingIds.delete(entry.id);
+										try {
+											await update();
+										} finally {
+											removingIds.delete(entry.id);
+										}
 									};
 								}}
 							>
