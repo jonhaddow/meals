@@ -1,5 +1,5 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { INGREDIENT_GROUPS, PLAN_SLOTS } from '../../types.ts';
+import { INGREDIENT_GROUPS, PLAN_SLOTS, RECIPE_SOURCES } from '../../types.ts';
 
 // Days are UK dates as YYYY-MM-DD text; times are ISO timestamps.
 
@@ -25,13 +25,14 @@ export const session = sqliteTable(
 	(t) => [index('session_user_idx').on(t.userId)]
 );
 
-/** Recipes imported from cleaned CookBook JSON bundles. */
+/** Recipes imported from CookBook JSON bundles or created directly in the app. */
 export const recipe = sqliteTable(
 	'recipe',
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		name: text('name').notNull(),
 		slug: text('slug').notNull().unique(),
+		source: text('source', { enum: RECIPE_SOURCES }).notNull().default('cookbook'),
 		servings: text('servings'),
 		prepTime: text('prep_time'),
 		cookTime: text('cook_time'),

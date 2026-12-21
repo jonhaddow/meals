@@ -21,6 +21,13 @@
 	const plannedSet = $derived(
 		new Set([...data.plannedDays, ...(form?.addedDay != null ? [form.addedDay] : [])])
 	);
+	const isAppMeal = $derived(data.recipe.source === 'app');
+
+	function nextGroup(current: string): string {
+		if (current === 'fresh') return 'cupboard';
+		if (current === 'cupboard') return 'staple';
+		return 'fresh';
+	}
 </script>
 
 <svelte:head>
@@ -29,12 +36,26 @@
 
 <div class="section-head">
 	<a class="back-link" href="/recipes?week={data.weekStart}">← Recipes</a>
-	<form method="POST" action="?/toggleHidden" use:enhance>
-		<input type="hidden" name="hidden" value={data.recipe.hidden ? '0' : '1'} />
-		<button class="btn-ghost" type="submit">
-			{data.recipe.hidden ? 'Show in planner' : 'Hide from planner'}
-		</button>
-	</form>
+	<div class="head-actions">
+		<form method="POST" action="?/toggleHidden" use:enhance>
+			<input type="hidden" name="hidden" value={data.recipe.hidden ? '0' : '1'} />
+			<button class="btn-ghost" type="submit">
+				{data.recipe.hidden ? 'Show in planner' : 'Hide from planner'}
+			</button>
+		</form>
+		{#if isAppMeal}
+			<form
+				method="POST"
+				action="?/deleteMeal"
+				use:enhance={({ cancel }) => {
+					if (!confirm(`Delete "${data.recipe.name}"?`)) cancel();
+				}}
+			>
+				<input type="hidden" name="weekStart" value={data.weekStart} />
+				<button class="btn-ghost delete-btn" type="submit">Delete</button>
+			</form>
+		{/if}
+	</div>
 </div>
 
 <div class="card hero-card">
@@ -43,8 +64,9 @@
 	{/if}
 	<div class="hero-body">
 		<h1 class="recipe-title">{data.recipe.name}</h1>
-		{#if data.recipe.servings || prepLabel || cookLabel}
+		{#if isAppMeal || data.recipe.servings || prepLabel || cookLabel}
 			<div class="meta-row">
+				{#if isAppMeal}<span class="badge-chip">Simple meal</span>{/if}
 				{#if data.recipe.servings}<span class="meta-pill">{data.recipe.servings}</span>{/if}
 				{#if prepLabel}<span class="meta-pill">Prep {prepLabel}</span>{/if}
 				{#if cookLabel}<span class="meta-pill">Cook {cookLabel}</span>{/if}
@@ -78,20 +100,55 @@
 	</div>
 </div>
 
-<div class="recipe-columns">
+<div class="recipe-columns" class:single-col={!data.recipe.directions.length}>
 	<div class="card">
 		<div class="card-head">
 			<span>Ingredients</span>
 			<span>{data.ingredients.length}</span>
 		</div>
-		<ul class="ing-list">
-			{#each data.ingredients as ing (ing.id)}
-				<li>
-					<span class="ing-line">{ing.rawLine}</span>
-					<span class="ing-group">{ing.group}</span>
-				</li>
-			{/each}
-		</ul>
+		{#if data.ingredients.length === 0}
+			<div class="empty-note">No ingredients yet.</div>
+		{:else}
+			<ul class="ing-list">
+				{#each data.ingredients as ing (ing.id)}
+					<li>
+						<span class="ing-line">{ing.rawLine}</span>
+						{#if isAppMeal}
+							<span class="ing-controls">
+								<form method="POST" action="?/updateIngredientGroup" use:enhance>
+									<input type="hidden" name="ingredientId" value={ing.id} />
+									<input type="hidden" name="group" value={nextGroup(ing.group)} />
+									<button
+										class="group-pill"
+										type="submit"
+										title="Tap to change group ({ing.group})"
+									>
+										{ing.group}
+									</button>
+								</form>
+								<form method="POST" action="?/removeIngredient" use:enhance>
+									<input type="hidden" name="ingredientId" value={ing.id} />
+									<button class="ing-del" type="submit" aria-label="Remove {ing.name}">×</button>
+								</form>
+							</span>
+						{:else}
+							<span class="ing-group">{ing.group}</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if isAppMeal}
+			<form class="add-ing-form" method="POST" action="?/addIngredient" use:enhance>
+				<input class="text-input" type="text" name="name" placeholder="Add ingredient…" required />
+				<select class="group-select" name="group" aria-label="Ingredient group">
+					<option value="fresh">Fresh</option>
+					<option value="cupboard">Cupboard</option>
+					<option value="staple">Staple</option>
+				</select>
+				<button class="btn-outline" type="submit">Add</button>
+			</form>
+		{/if}
 	</div>
 
 	{#if data.recipe.directions.length > 0}
@@ -286,6 +343,82 @@
 		color: var(--ink);
 	}
 
+	.head-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.delete-btn {
+		color: var(--danger);
+	}
+
+	.delete-btn:hover {
+		background: var(--danger-bg);
+		color: var(--danger);
+	}
+
+	.ing-controls {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+	}
+
+	.group-pill {
+		appearance: none;
+		border: 1px solid var(--border);
+		background: var(--surface-subtle);
+		color: var(--ink-muted);
+		border-radius: var(--radius-pill);
+		padding: 4px 9px;
+		font: 500 11px/1 var(--font-sans);
+		text-transform: capitalize;
+		cursor: pointer;
+	}
+
+	.group-pill:hover {
+		border-color: var(--accent-border);
+		background: var(--accent-tint);
+		color: var(--accent-ink);
+	}
+
+	.ing-del {
+		appearance: none;
+		border: 0;
+		background: none;
+		color: var(--ink-faint);
+		min-width: 32px;
+		min-height: 32px;
+		border-radius: var(--radius-sm);
+		font: 500 18px/1 var(--font-sans);
+		cursor: pointer;
+	}
+
+	.ing-del:hover {
+		color: var(--danger);
+		background: var(--danger-bg);
+	}
+
+	.add-ing-form {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding: 12px 14px;
+		border-top: 1px solid var(--border-soft);
+		background: var(--surface-subtle);
+	}
+
+	.group-select {
+		min-height: 44px;
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--ink);
+		border-radius: var(--radius-sm);
+		padding: 6px 10px;
+		font: 500 14px/1.2 var(--font-sans);
+	}
+
 	@media (min-width: 760px) {
 		.hero-img {
 			height: 300px;
@@ -296,6 +429,10 @@
 			grid-template-columns: minmax(280px, 340px) 1fr;
 			align-items: start;
 			gap: 18px;
+		}
+
+		.recipe-columns.single-col {
+			grid-template-columns: 1fr;
 		}
 	}
 </style>

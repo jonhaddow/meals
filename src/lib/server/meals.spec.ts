@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { planEntry, quickMeal, recipe, recipeIngredient } from './db/schema.ts';
+import { planEntry, recipe, recipeIngredient } from './db/schema.ts';
 import {
 	addStapleItem,
+	createAppMeal,
 	demoteFromStaple,
 	getWeekLists,
 	promoteToStaple,
@@ -12,27 +13,30 @@ import { testDb } from './test-db.ts';
 const WEEK = '2026-12-21';
 
 describe('meals server helpers', () => {
-	it('includes quick meals on Check/Shop unless marked skipShop', async () => {
+	it('adds app-defined meal ingredients to Check/Shop and skips free-text takeaway notes', async () => {
 		const db = await testDb();
-		await db.insert(quickMeal).values([
-			{ label: 'Pizza', sortOrder: 0, skipShop: false },
-			{ label: 'Leftovers', sortOrder: 1, skipShop: true }
+		const burgersId = await createAppMeal(db, 'Burgers', [
+			{ name: 'Chips', group: 'fresh' },
+			{ name: 'Burgers', group: 'fresh' },
+			{ name: 'Rolls', group: 'fresh' },
+			{ name: 'Beans', group: 'cupboard' }
 		]);
+		const soupId = await createAppMeal(db, 'Soup', [{ name: 'Rolls', group: 'fresh' }]);
+
 		await db.insert(planEntry).values([
-			{ weekStart: WEEK, day: 0, slot: 'main', recipeId: null, label: 'Pizza' },
-			{ weekStart: WEEK, day: 4, slot: 'main', recipeId: null, label: 'Pizza' },
-			{ weekStart: WEEK, day: 1, slot: 'main', recipeId: null, label: 'Leftovers' },
-			{ weekStart: WEEK, day: 2, slot: 'kids', recipeId: null, label: 'Fish fingers' }
+			{ weekStart: WEEK, day: 0, slot: 'main', recipeId: burgersId, label: 'Burgers' },
+			{ weekStart: WEEK, day: 1, slot: 'main', recipeId: soupId, label: 'Soup' },
+			{ weekStart: WEEK, day: 2, slot: 'main', recipeId: null, label: 'Takeaway' }
 		]);
 
 		const lists = await getWeekLists(db, WEEK);
 		const names = lists.items.map((i) => i.name);
-		expect(names).toEqual(['Fish fingers', 'Pizza']);
-		const pizza = lists.items.find((i) => i.name === 'Pizza')!;
-		expect(pizza.group).toBe('quick');
-		expect(pizza.have).toBe(false);
-		expect(pizza.qtyLabel).toBe('2');
-		expect(lists.needCount).toBe(2);
+		expect(names).toEqual(['Burgers', 'Chips', 'Rolls', 'Beans']);
+		const rolls = lists.items.find((i) => i.name === 'Rolls')!;
+		expect(rolls.sources).toEqual(['Burgers', 'Soup']);
+		expect(rolls.group).toBe('fresh');
+		expect(rolls.have).toBe(false);
+		expect(lists.needCount).toBe(4);
 	});
 
 	it('includes standing weekly staples and supports promoting and demoting staples', async () => {

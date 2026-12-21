@@ -27,9 +27,8 @@
 
 	const fresh = $derived(resolvedItems.filter((i) => i.group === 'fresh'));
 	const cupboard = $derived(resolvedItems.filter((i) => i.group === 'cupboard'));
-	const quick = $derived(resolvedItems.filter((i) => i.group === 'quick'));
 	const staples = $derived(resolvedItems.filter((i) => i.group === 'staple'));
-	const mealItemsCount = $derived(fresh.length + cupboard.length + quick.length);
+	const mealItemsCount = $derived(fresh.length + cupboard.length);
 	const haveCount = $derived(resolvedItems.filter((i) => i.have).length);
 	const needCount = $derived(resolvedItems.filter((i) => !i.have).length + data.extras.length);
 </script>
@@ -176,9 +175,6 @@
 			{/if}
 			{#if cupboard.length > 0}
 				{@render groupBlock('Cupboard', cupboard, 'promote')}
-			{/if}
-			{#if quick.length > 0}
-				{@render groupBlock('Quick meals', quick)}
 			{/if}
 		{/if}
 	</div>

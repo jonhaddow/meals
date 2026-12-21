@@ -38,7 +38,12 @@ export async function importRecipes(
 	now = new Date()
 ): Promise<ImportSummary> {
 	const existing = await db
-		.select({ id: recipe.id, slug: recipe.slug, sourceHash: recipe.sourceHash })
+		.select({
+			id: recipe.id,
+			slug: recipe.slug,
+			sourceHash: recipe.sourceHash,
+			source: recipe.source
+		})
 		.from(recipe);
 	const bySlug = new Map(existing.map((r) => [r.slug, r]));
 	const timestamp = now.toISOString();
@@ -52,6 +57,11 @@ export async function importRecipes(
 		if (!slug) continue;
 		const sourceHash = await hashRecipe(item);
 		const prev = bySlug.get(slug);
+
+		if (prev && prev.source === 'app') {
+			unchanged++;
+			continue;
+		}
 
 		if (prev && prev.sourceHash === sourceHash) {
 			unchanged++;
@@ -79,10 +89,10 @@ export async function importRecipes(
 		} else {
 			const [inserted] = await db
 				.insert(recipe)
-				.values({ slug, ...fields, hidden: Boolean(item.hidden) })
+				.values({ slug, source: 'cookbook', ...fields, hidden: Boolean(item.hidden) })
 				.returning({ id: recipe.id });
 			recipeId = inserted.id;
-			bySlug.set(slug, { id: recipeId, slug, sourceHash });
+			bySlug.set(slug, { id: recipeId, slug, sourceHash, source: 'cookbook' });
 			created++;
 		}
 

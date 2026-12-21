@@ -11,9 +11,6 @@
 	let slot = $state<PlanSlot>('main');
 	let search = $state('');
 	let customText = $state('');
-	let saveQuick = $state(false);
-	let skipShop = $state(false);
-	let managingQuick = $state(false);
 	let formError = $state<string | null>(null);
 	const removingIds = new SvelteSet<number>();
 
@@ -50,9 +47,6 @@
 		slot = 'main';
 		search = '';
 		customText = '';
-		saveQuick = false;
-		skipShop = false;
-		managingQuick = false;
 		formError = null;
 	}
 
@@ -115,10 +109,7 @@
 										{entry.label}
 									</a>
 								{:else}
-									<div class="meal-name-row">
-										<span class="meal-name">{entry.label}</span>
-										<span class="badge-chip">Quick</span>
-									</div>
+									<span class="meal-name">{entry.label}</span>
 								{/if}
 							</div>
 							<form
@@ -208,25 +199,23 @@
 
 				<div class="picker-section">
 					<div class="picker-section-head">
-						<span class="section-kicker">Recipes ({data.recipes.length})</span>
-						{#if matchingRecipes.length > filteredRecipes.length}
-							<span class="section-meta">
-								Showing {filteredRecipes.length} of {matchingRecipes.length}
-							</span>
-						{/if}
+						<span class="section-kicker">Meals ({data.recipes.length})</span>
+						<a class="group-action new-meal-link" href="/recipes?new=1&week={data.weekStart}">
+							+ New meal
+						</a>
 					</div>
 					<input
 						class="text-input"
 						type="search"
 						bind:value={search}
-						placeholder="Search recipes…"
+						placeholder="Search meals & recipes…"
 					/>
 					<div class="card">
 						{#if filteredRecipes.length === 0}
 							<div class="empty-note">
 								{data.recipes.length === 0
-									? 'No recipes yet — upload a recipe JSON bundle on the Recipes tab.'
-									: 'No matching recipes.'}
+									? 'No meals yet — add one or upload a recipe JSON bundle on the Recipes tab.'
+									: 'No matching meals.'}
 							</div>
 						{:else}
 							{#each filteredRecipes as rec (rec.id)}
@@ -248,7 +237,12 @@
 									<button class="pick-btn" type="submit">
 										<RecipeThumb id={rec.id} name={rec.name} imageUrl={rec.imageUrl} />
 										<span class="item-main">
-											<span class="pick-name">{rec.name}</span>
+											<span class="pick-name-row">
+												<span class="pick-name">{rec.name}</span>
+												{#if rec.source === 'app'}
+													<span class="badge-chip">Simple</span>
+												{/if}
+											</span>
 											{#if rec.servings}
 												<span class="pick-meta">{rec.servings}</span>
 											{/if}
@@ -258,82 +252,15 @@
 							{/each}
 						{/if}
 					</div>
+					{#if matchingRecipes.length > filteredRecipes.length}
+						<span class="section-meta">
+							Showing {filteredRecipes.length} of {matchingRecipes.length}
+						</span>
+					{/if}
 				</div>
 
-				{#if data.quickMeals.length > 0}
-					<div class="picker-section">
-						<div class="picker-section-head">
-							<span class="section-kicker">Quick meals</span>
-							<button
-								type="button"
-								class="group-action"
-								onclick={() => (managingQuick = !managingQuick)}
-							>
-								{managingQuick ? 'Done' : 'Manage'}
-							</button>
-						</div>
-						{#if managingQuick}
-							<div class="card">
-								{#each data.quickMeals as qm (qm.id)}
-									<div class="quick-manage-row">
-										<span class="quick-manage-name">{qm.label}</span>
-										<div class="quick-manage-actions">
-											<form
-												method="POST"
-												action="?/toggleQuickSkipShop&week={data.weekStart}"
-												use:enhance
-											>
-												<input type="hidden" name="id" value={qm.id} />
-												<input type="hidden" name="skipShop" value={qm.skipShop ? '0' : '1'} />
-												<button
-													class="row-pill"
-													class:is-muted={qm.skipShop}
-													type="submit"
-													aria-pressed={qm.skipShop}
-												>
-													{qm.skipShop ? 'Skip shop' : 'On shop'}
-												</button>
-											</form>
-											<form method="POST" action="?/deleteQuick&week={data.weekStart}" use:enhance>
-												<input type="hidden" name="id" value={qm.id} />
-												<button class="entry-del" type="submit" aria-label="Delete {qm.label}">
-													×
-												</button>
-											</form>
-										</div>
-									</div>
-								{/each}
-							</div>
-						{:else}
-							<div class="quick-grid">
-								{#each data.quickMeals as qm (qm.id)}
-									<form
-										method="POST"
-										action="?/addEntry"
-										use:enhance={() => {
-											return async ({ update }) => {
-												await update();
-												closePicker();
-											};
-										}}
-									>
-										<input type="hidden" name="weekStart" value={data.weekStart} />
-										<input type="hidden" name="day" value={pickerDay} />
-										<input type="hidden" name="slot" value={slot} />
-										<input type="hidden" name="label" value={qm.label} />
-										<button class="quick-pick-btn" type="submit">
-											{qm.label}
-											{#if qm.skipShop}<span class="quick-skip-tag">no shop</span>{/if}
-										</button>
-									</form>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{/if}
-
 				<div class="picker-section">
-					<span class="section-kicker">Or add a custom meal</span>
+					<span class="section-kicker">Takeaway or note</span>
 					<form
 						class="custom-form"
 						method="POST"
@@ -358,20 +285,10 @@
 								type="text"
 								name="label"
 								bind:value={customText}
-								placeholder="Quick food (e.g. Pizza, Oven chips)"
+								placeholder="e.g. Takeaway, dinner out"
 							/>
 							<button class="btn-outline" type="submit">Add</button>
 						</div>
-						<label class="save-quick">
-							<input type="checkbox" name="saveQuick" value="1" bind:checked={saveQuick} />
-							Save as reusable quick meal
-						</label>
-						{#if saveQuick}
-							<label class="save-quick">
-								<input type="checkbox" name="skipShop" value="1" bind:checked={skipShop} />
-								Skip shopping list (e.g. Leftovers)
-							</label>
-						{/if}
 					</form>
 				</div>
 			</div>
@@ -470,13 +387,6 @@
 		flex-direction: column;
 		gap: 4px;
 		min-width: 0;
-	}
-
-	.meal-name-row {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 6px;
 	}
 
 	.meal-name,
@@ -584,15 +494,6 @@
 		gap: 8px;
 	}
 
-	.save-quick {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		font: 400 13px/1.3 var(--font-sans);
-		color: var(--ink-muted);
-		cursor: pointer;
-	}
-
 	.picker-section {
 		display: flex;
 		flex-direction: column;
@@ -606,81 +507,15 @@
 		gap: 8px;
 	}
 
-	.quick-grid {
+	.new-meal-link {
+		text-decoration: none;
+	}
+
+	.pick-name-row {
 		display: flex;
+		align-items: center;
 		flex-wrap: wrap;
-		gap: 7px;
-	}
-
-	.quick-pick-btn {
-		appearance: none;
-		display: inline-flex;
-		align-items: center;
 		gap: 6px;
-		min-height: 38px;
-		border: 1px solid var(--border);
-		background: var(--surface);
-		color: var(--ink);
-		padding: 7px 12px;
-		border-radius: var(--radius-pill);
-		font: 500 13px/1 var(--font-sans);
-		cursor: pointer;
-		transition:
-			background-color 0.12s,
-			border-color 0.12s;
-	}
-
-	.quick-pick-btn:hover {
-		background: var(--accent-tint);
-		border-color: var(--accent-border);
-	}
-
-	.quick-skip-tag {
-		font: 500 10px/1 var(--font-sans);
-		text-transform: uppercase;
-		color: var(--ink-muted);
-	}
-
-	.quick-manage-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		padding: 8px 10px 8px 14px;
-		border-bottom: 1px solid var(--border-soft);
-	}
-
-	.quick-manage-row:last-child {
-		border-bottom: 0;
-	}
-
-	.quick-manage-name {
-		font: 500 14px/1.2 var(--font-sans);
-		color: var(--ink);
-	}
-
-	.quick-manage-actions {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-
-	.row-pill {
-		appearance: none;
-		min-height: 32px;
-		padding: 5px 10px;
-		border: 1px solid var(--accent-border);
-		background: var(--accent-tint);
-		color: var(--accent-ink);
-		border-radius: var(--radius-pill);
-		font: 600 11px/1 var(--font-sans);
-		cursor: pointer;
-	}
-
-	.row-pill.is-muted {
-		border-color: var(--border);
-		background: var(--bg);
-		color: var(--ink-muted);
 	}
 
 	.pick-row {

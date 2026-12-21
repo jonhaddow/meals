@@ -1,8 +1,21 @@
-import { error, fail } from '@sveltejs/kit';
-import { and, asc, eq } from 'drizzle-orm';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { and, asc, eq, max } from 'drizzle-orm';
 import { isIsoDay, mondayOf, today, weekDays } from '#lib/dates.ts';
+import type { DB } from '#lib/server/db/index.ts';
 import { planEntry, recipe, recipeIngredient } from '#lib/server/db/schema.ts';
+import { INGREDIENT_GROUPS, type IngredientGroup } from '#lib/types.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+async function requireAppMeal(db: DB, rawId: string | undefined) {
+	const id = Number(rawId);
+	if (!Number.isInteger(id) || id <= 0) return { ok: false as const, res: fail(400) };
+	const [rec] = await db
+		.select({ id: recipe.id, source: recipe.source })
+		.from(recipe)
+		.where(eq(recipe.id, id));
+	if (!rec || rec.source !== 'app') return { ok: false as const, res: fail(404) };
+	return { ok: true as const, id: rec.id };
+}
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const id = Number(params.id);
@@ -75,5 +88,85 @@ export const actions: Actions = {
 		if (!Number.isInteger(id) || id <= 0) return fail(400);
 		await locals.db.update(recipe).set({ hidden }).where(eq(recipe.id, id));
 		return { ok: true };
+	},
+
+	addIngredient: async ({ params, request, locals }) => {
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
+
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '')
+			.trim()
+			.slice(0, 120);
+		if (!name) return fail(400, { error: 'Enter an ingredient name.' });
+
+		const groupRaw = String(form.get('group') ?? 'fresh');
+		const group: IngredientGroup = (INGREDIENT_GROUPS as readonly string[]).includes(groupRaw)
+			? (groupRaw as IngredientGroup)
+			: 'fresh';
+
+		const [orderRow] = await locals.db
+			.select({ maxOrder: max(recipeIngredient.sortOrder) })
+			.from(recipeIngredient)
+			.where(eq(recipeIngredient.recipeId, id));
+
+		await locals.db.insert(recipeIngredient).values({
+			recipeId: id,
+			sortOrder: (orderRow?.maxOrder ?? -1) + 1,
+			rawLine: name,
+			itemKey: name.toLowerCase(),
+			name,
+			qty: null,
+			unit: null,
+			group,
+			optional: false
+		});
+		return { ok: true };
+	},
+
+	updateIngredientGroup: async ({ params, request, locals }) => {
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
+
+		const form = await request.formData();
+		const ingId = Number(form.get('ingredientId'));
+		const groupRaw = String(form.get('group') ?? '');
+		if (!Number.isInteger(ingId) || ingId <= 0) return fail(400);
+		if (!(INGREDIENT_GROUPS as readonly string[]).includes(groupRaw)) return fail(400);
+
+		await locals.db
+			.update(recipeIngredient)
+			.set({ group: groupRaw as IngredientGroup })
+			.where(and(eq(recipeIngredient.id, ingId), eq(recipeIngredient.recipeId, id)));
+		return { ok: true };
+	},
+
+	removeIngredient: async ({ params, request, locals }) => {
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
+
+		const form = await request.formData();
+		const ingId = Number(form.get('ingredientId'));
+		if (!Number.isInteger(ingId) || ingId <= 0) return fail(400);
+
+		await locals.db
+			.delete(recipeIngredient)
+			.where(and(eq(recipeIngredient.id, ingId), eq(recipeIngredient.recipeId, id)));
+		return { ok: true };
+	},
+
+	deleteMeal: async ({ params, request, locals }) => {
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
+
+		const form = await request.formData();
+		const weekRaw = String(form.get('weekStart') ?? '');
+		const weekStart = isIsoDay(weekRaw) ? mondayOf(weekRaw) : mondayOf(today());
+		await locals.db.delete(recipe).where(eq(recipe.id, id));
+		redirect(303, `/recipes?week=${weekStart}`);
 	}
 };

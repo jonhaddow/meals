@@ -80,4 +80,37 @@ describe('importRecipes', () => {
 		expect(ings).toHaveLength(1);
 		expect(ings[0].qty).toBe(4);
 	});
+
+	it('does not overwrite app-defined meals with the same slug', async () => {
+		const db = await testDb();
+		await db.insert(recipe).values({
+			name: 'Burgers',
+			slug: 'burgers',
+			source: 'app',
+			sourceHash: 'app',
+			updatedAt: '2026-12-20T00:00:00Z'
+		});
+
+		const summary = await importRecipes(db, {
+			recipes: [
+				{
+					name: 'Burgers',
+					ingredients: [
+						{
+							rawLine: '500g beef mince',
+							itemKey: 'beef mince',
+							name: 'Beef mince',
+							qty: 500,
+							unit: 'g',
+							group: 'fresh'
+						}
+					]
+				}
+			]
+		});
+
+		expect(summary).toEqual({ created: 0, updated: 0, unchanged: 1, total: 1 });
+		const ings = await db.select().from(recipeIngredient);
+		expect(ings).toHaveLength(0);
+	});
 });

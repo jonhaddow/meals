@@ -8,7 +8,23 @@
 
 	let search = $state('');
 	let showHidden = $state(false);
+	let showCreate = $state(false);
+	let createDismissed = $state(false);
 	const hiddenOverrides = new SvelteMap<number, boolean>();
+
+	const createOpen = $derived(
+		showCreate || (!createDismissed && (data.openNew || Boolean(form?.createError)))
+	);
+
+	function toggleCreate() {
+		if (createOpen) {
+			showCreate = false;
+			createDismissed = true;
+		} else {
+			showCreate = true;
+			createDismissed = false;
+		}
+	}
 
 	const resolved = $derived(
 		data.recipes.map((r) => ({
@@ -46,7 +62,10 @@
 </div>
 
 <div class="controls-row">
-	<input class="text-input" type="search" bind:value={search} placeholder="Search recipes…" />
+	<input class="text-input" type="search" bind:value={search} placeholder="Search meals…" />
+	<button class="btn-outline" type="button" onclick={toggleCreate} aria-expanded={createOpen}>
+		{createOpen ? 'Cancel' : '+ New meal'}
+	</button>
 	{#if hiddenCount > 0}
 		<button
 			class="btn-ghost"
@@ -59,12 +78,61 @@
 	{/if}
 </div>
 
+{#if createOpen}
+	<div class="card create-card">
+		<div class="card-head">
+			<span>New simple meal</span>
+			<span>No method needed</span>
+		</div>
+		<form
+			class="create-body"
+			method="POST"
+			action="?/createMeal"
+			use:enhance={() => {
+				createDismissed = false;
+				return async ({ update }) => {
+					await update();
+				};
+			}}
+		>
+			<input type="hidden" name="weekStart" value={data.weekStart} />
+			<input
+				class="text-input"
+				type="text"
+				name="name"
+				placeholder="Meal name (e.g. Burgers, Soup)"
+				required
+			/>
+			<textarea
+				class="text-input ing-textarea"
+				name="ingredients"
+				rows="5"
+				placeholder="One ingredient per line, e.g.&#10;Chips&#10;Burgers&#10;Rolls&#10;Beans"
+				required></textarea>
+			<div class="create-actions">
+				<label class="group-label">
+					<span>Default group</span>
+					<select class="group-select" name="group">
+						<option value="fresh">Fresh</option>
+						<option value="cupboard">Cupboard</option>
+						<option value="staple">Staple</option>
+					</select>
+				</label>
+				<button class="btn-primary create-submit" type="submit">Save meal</button>
+			</div>
+			{#if form?.createError}
+				<p class="error-banner">{form.createError}</p>
+			{/if}
+		</form>
+	</div>
+{/if}
+
 {#if filtered.length === 0}
 	<div class="card">
 		<div class="empty-note">
 			{data.recipes.length === 0
-				? 'No recipes imported yet. Upload a recipe JSON bundle below.'
-				: 'No matching recipes.'}
+				? 'No meals yet. Create one above or upload a recipe JSON bundle below.'
+				: 'No matching meals.'}
 		</div>
 	</div>
 {:else}
@@ -75,9 +143,17 @@
 					<RecipeThumb id={rec.id} name={rec.name} imageUrl={rec.imageUrl} size="md" />
 				</a>
 				<a class="item-main recipe-link" href="/recipes/{rec.id}?week={data.weekStart}">
-					<span class="recipe-name">{rec.name}</span>
+					<span class="recipe-name-row">
+						<span class="recipe-name">{rec.name}</span>
+						{#if rec.source === 'app'}
+							<span class="badge-chip">Simple</span>
+						{/if}
+					</span>
 					<span class="item-src">
-						{rec.ingredientCount} ingredients{rec.servings ? ` · ${rec.servings}` : ''}
+						{rec.ingredientCount}
+						{rec.ingredientCount === 1 ? 'ingredient' : 'ingredients'}{rec.servings
+							? ` · ${rec.servings}`
+							: ''}
 					</span>
 				</a>
 				<form
@@ -146,8 +222,59 @@
 
 	.controls-row {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 8px;
 		align-items: stretch;
+	}
+
+	.create-body {
+		padding: 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.ing-textarea {
+		min-height: 132px;
+		resize: vertical;
+	}
+
+	.create-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.group-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font: 500 13px/1 var(--font-sans);
+		color: var(--ink-muted);
+	}
+
+	.group-select {
+		min-height: 38px;
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--ink);
+		border-radius: var(--radius-sm);
+		padding: 6px 10px;
+		font: 500 14px/1.2 var(--font-sans);
+	}
+
+	.create-submit {
+		width: auto;
+		min-width: 120px;
+	}
+
+	.recipe-name-row {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px;
 	}
 
 	.recipe-grid {
