@@ -1,5 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { isIsoDay, mondayOf, today, weekDays } from '#lib/dates.ts';
 import { planEntry, recipe, recipeIngredient } from '#lib/server/db/schema.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -11,14 +11,22 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const [rec] = await locals.db.select().from(recipe).where(eq(recipe.id, id));
 	if (!rec) error(404, 'Recipe not found');
 
-	const ingredients = await locals.db
-		.select()
-		.from(recipeIngredient)
-		.where(eq(recipeIngredient.recipeId, id))
-		.orderBy(asc(recipeIngredient.sortOrder));
-
 	const weekParam = url.searchParams.get('week');
 	const weekStart = isIsoDay(weekParam) ? mondayOf(weekParam) : mondayOf(today());
+
+	const [ingredients, plannedRows] = await Promise.all([
+		locals.db
+			.select()
+			.from(recipeIngredient)
+			.where(eq(recipeIngredient.recipeId, id))
+			.orderBy(asc(recipeIngredient.sortOrder)),
+		locals.db
+			.select({ day: planEntry.day })
+			.from(planEntry)
+			.where(and(eq(planEntry.weekStart, weekStart), eq(planEntry.recipeId, id)))
+	]);
+
+	const plannedDays = [...new Set(plannedRows.map((r) => r.day))];
 
 	return {
 		recipe: {
@@ -28,7 +36,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		},
 		ingredients,
 		weekStart,
-		days: weekDays(weekStart)
+		days: weekDays(weekStart),
+		plannedDays
 	};
 };
 
