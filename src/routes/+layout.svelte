@@ -4,8 +4,8 @@
 	import { navigating, page, updated } from '$app/state';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { addDays, formatWeekRange } from '#lib/dates.ts';
-	import slabFont from '@fontsource/zilla-slab/files/zilla-slab-latin-600-normal.woff2?url';
-	import monoFont from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2?url';
+	import displayFont from '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff2?url';
+	import bodyFont from '@fontsource/inter/files/inter-latin-500-normal.woff2?url';
 	import './app.css';
 
 	let { data, children }: LayoutProps = $props();
@@ -52,7 +52,7 @@
 		});
 	}
 
-	// Crossfade pages while keeping the order-ticket header pinned.
+	// Crossfade pages while keeping the header pinned.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || navigation.to?.url.pathname === page.url.pathname) return;
 		return new Promise((resolve) => {
@@ -68,11 +68,13 @@
 	const weekQuery = $derived(`?week=${data.weekStart}`);
 	const prevWeek = $derived(addDays(data.weekStart, -7));
 	const nextWeek = $derived(addDays(data.weekStart, 7));
+	const isCurrentWeek = $derived(data.weekStart === data.currentWeekStart);
+	const weekNavBase = $derived(activePath.startsWith('/recipes') ? '/' : activePath);
 </script>
 
 <svelte:head>
-	<link rel="preload" href={slabFont} as="font" type="font/woff2" crossorigin="anonymous" />
-	<link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
 <svelte:document onvisibilitychange={onVisible} />
@@ -86,27 +88,36 @@
 		<div class="header-chrome">
 			<header class="app-header">
 				<div class="header-top">
-					<div class="brand-wrap">
-						<a class="brand" href="/{weekQuery}">Meals</a>
+					<a class="brand" href="/{weekQuery}">
+						<span class="brand-mark" aria-hidden="true">
+							<svg width="16" height="16" viewBox="0 0 64 64" fill="none">
+								<rect x="16" y="13" width="3.5" height="14" rx="1.75" fill="#fff" />
+								<rect x="21.5" y="13" width="3.5" height="14" rx="1.75" fill="#fff" />
+								<rect x="27" y="13" width="3.5" height="14" rx="1.75" fill="#fff" />
+								<rect x="16" y="24.5" width="14.5" height="7" rx="3.5" fill="#fff" />
+								<rect x="20.25" y="29.5" width="6" height="21.5" rx="3" fill="#fff" />
+								<path
+									d="M42 13c-3.8 0-6.5 3.5-6.5 9.5v12h5v14.75a2.75 2.75 0 0 0 5.5 0V16.5A3.5 3.5 0 0 0 42 13Z"
+									fill="#fff"
+								/>
+							</svg>
+						</span>
+						<span>Meals</span>
+					</a>
+
+					<div class="header-right">
 						<div class="week-nav" aria-label="Week">
-							<a
-								class="week-arrow"
-								href="{activePath.startsWith('/recipes') ? '/' : activePath}?week={prevWeek}"
-								aria-label="Previous week"
-							>
+							<a class="week-arrow" href="{weekNavBase}?week={prevWeek}" aria-label="Previous week">
 								‹
 							</a>
-							<span>{formatWeekRange(data.weekStart)}</span>
-							<a
-								class="week-arrow"
-								href="{activePath.startsWith('/recipes') ? '/' : activePath}?week={nextWeek}"
-								aria-label="Next week"
-							>
+							<span class="week-range">{formatWeekRange(data.weekStart)}</span>
+							<a class="week-arrow" href="{weekNavBase}?week={nextWeek}" aria-label="Next week">
 								›
 							</a>
 						</div>
-					</div>
-					<div class="header-actions">
+						{#if !isCurrentWeek}
+							<a class="today-link" href="{weekNavBase}?week={data.currentWeekStart}">Today</a>
+						{/if}
 						<a
 							class="header-link"
 							class:active={activePath.startsWith('/recipes')}
@@ -143,12 +154,11 @@
 					>
 						<span class="num">3</span>Shop
 						{#if data.needCount > 0}
-							<span>({data.needCount})</span>
+							<span class="tab-count">{data.needCount}</span>
 						{/if}
 					</a>
 				</nav>
 			</header>
-			<div class="perf" aria-hidden="true"></div>
 		</div>
 
 		<div class="scroll" tabindex="-1" bind:this={scroller}>

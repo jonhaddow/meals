@@ -59,8 +59,8 @@
 		"workerd@1.20261208.1": true
 	},
 	"dependencies": {
-		"@fontsource/ibm-plex-mono": "^5.2.8",
-		"@fontsource/zilla-slab": "^5.2.8",
+		"@fontsource/bricolage-grotesque": "^5.3.2",
+		"@fontsource/inter": "^5.3.2",
 		"auth": "github:jonhaddow/auth"
 	},
 	"overrides": {

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="10" fill="#1a45b8"/>
+  <rect width="64" height="64" rx="14" fill="#2D6A4F"/>
   <!-- Fork -->
-  <rect x="16" y="12" width="3" height="15" rx="1.5" fill="#fff"/>
-  <rect x="21.5" y="12" width="3" height="15" rx="1.5" fill="#fff"/>
-  <rect x="27" y="12" width="3" height="15" rx="1.5" fill="#fff"/>
-  <rect x="16" y="24" width="14" height="7.5" rx="3.5" fill="#fff"/>
-  <rect x="20.25" y="29" width="5.5" height="23" rx="2.75" fill="#fff"/>
+  <rect x="16" y="13" width="3" height="14" rx="1.5" fill="#F4F6F2"/>
+  <rect x="21.5" y="13" width="3" height="14" rx="1.5" fill="#F4F6F2"/>
+  <rect x="27" y="13" width="3" height="14" rx="1.5" fill="#F4F6F2"/>
+  <rect x="16" y="24.5" width="14" height="7" rx="3.5" fill="#F4F6F2"/>
+  <rect x="20.25" y="29.5" width="5.5" height="21.5" rx="2.75" fill="#F4F6F2"/>
   <!-- Knife -->
-  <path d="M41.5 12c-3.8 0-6.5 3.5-6.5 9.5v12.5h5v15.25a2.75 2.75 0 0 0 5.5 0V15.5A3.5 3.5 0 0 0 41.5 12Z" fill="#fff"/>
+  <path d="M41.5 13c-3.8 0-6.5 3.5-6.5 9.5v12h5v14.75a2.75 2.75 0 0 0 5.5 0V16.5A3.5 3.5 0 0 0 41.5 13Z" fill="#F4F6F2"/>
 </svg>

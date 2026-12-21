@@ -53,12 +53,17 @@ test('optimistic check toggle updates immediately and rolls back on failure', as
 	await expect(page.getByText('Could not save change.')).toBeVisible();
 });
 
-test('phone layout has no horizontal overflow', async ({ page }) => {
+test('phone layout has no horizontal overflow and inputs prevent iOS zoom', async ({ page }) => {
 	for (const path of ['/', '/check', '/shop', '/recipes']) {
 		await open(page, path);
-		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth > document.documentElement.clientWidth
-		);
-		expect(overflow, path).toBe(false);
+		const result = await page.evaluate(() => {
+			const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+			const smallInputs = [...document.querySelectorAll('input[type="text"], input[type="search"]')]
+				.map((el) => Number.parseFloat(getComputedStyle(el).fontSize))
+				.filter((size) => size < 16);
+			return { overflow, smallInputs };
+		});
+		expect(result.overflow, path).toBe(false);
+		expect(result.smallInputs, `${path} input font sizes`).toEqual([]);
 	}
 });

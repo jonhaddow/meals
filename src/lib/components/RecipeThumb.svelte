@@ -3,9 +3,10 @@
 		id: number;
 		name: string;
 		imageUrl: string | null;
+		size?: 'sm' | 'md';
 	}
 
-	let { id, name, imageUrl }: Props = $props();
+	let { id, name, imageUrl, size = 'sm' }: Props = $props();
 	let broken = $state(false);
 
 	// Strict nonce CSP blocks inline onerror on SSR elements; attach listener on mount.
@@ -15,7 +16,7 @@
 		return () => img.removeEventListener('error', handler);
 	}
 
-	const palette = ['#1a45b8', '#115e59', '#3f6212', '#9a3412', '#475569'];
+	const palette = ['#2d6a4f', '#4a6b53', '#8c5a2b', '#4d6b3c', '#3d5a6c'];
 	const bg = $derived(palette[id % palette.length]);
 	const initials = $derived(
 		name
@@ -27,7 +28,7 @@
 	);
 </script>
 
-<span class="thumb" style="background:{bg}" aria-hidden="true">
+<span class="thumb" class:md={size === 'md'} style="background:{bg}" aria-hidden="true">
 	{#if imageUrl && !broken}
 		<img src={imageUrl} alt="" loading="lazy" {@attach onImgError} />
 	{:else}
@@ -39,15 +40,22 @@
 	.thumb {
 		width: 44px;
 		height: 44px;
-		border-radius: 2px;
-		border: 1px solid var(--rule);
+		border-radius: 10px;
+		border: 1px solid var(--border);
 		overflow: hidden;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font: 700 12px/1 var(--font-mono);
+		font: 700 13px/1 var(--font-display);
 		color: #fff;
 		flex-shrink: 0;
+	}
+
+	.thumb.md {
+		width: 56px;
+		height: 56px;
+		border-radius: 11px;
+		font-size: 16px;
 	}
 
 	.thumb img {

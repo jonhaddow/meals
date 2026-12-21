@@ -1,6 +1,6 @@
 <div class="page-body" aria-busy="true" aria-label="Loading">
 	<span class="bone strip"></span>
-	<div class="ticket-group">
+	<div class="card">
 		{#each { length: 6 }, i (i)}
 			<div class="skel-row">
 				<span class="bone day"></span>
@@ -12,14 +12,15 @@
 
 <style>
 	.strip {
-		height: 32px;
+		height: 42px;
+		border-radius: var(--radius);
 	}
 	.skel-row {
 		display: grid;
-		grid-template-columns: 44px 1fr;
-		gap: 10px;
-		padding: 12px 11px;
-		border-bottom: 1px dashed var(--rule-soft);
+		grid-template-columns: 48px 1fr;
+		gap: 12px;
+		padding: 14px;
+		border-bottom: 1px solid var(--border-soft);
 	}
 	.skel-row:last-child {
 		border-bottom: 0;
@@ -29,6 +30,6 @@
 	}
 	.line {
 		height: 22px;
-		width: 72%;
+		width: 68%;
 	}
 </style>
