@@ -1,9 +1,21 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { and, asc, eq, max } from 'drizzle-orm';
 import { isIsoDay, mondayOf, today, weekDays } from '#lib/dates.ts';
+import type { DB } from '#lib/server/db/index.ts';
 import { planEntry, recipe, recipeIngredient } from '#lib/server/db/schema.ts';
 import { INGREDIENT_GROUPS, type IngredientGroup } from '#lib/types.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+async function requireAppMeal(db: DB, rawId: string | undefined) {
+	const id = Number(rawId);
+	if (!Number.isInteger(id) || id <= 0) return { ok: false as const, res: fail(400) };
+	const [rec] = await db
+		.select({ id: recipe.id, source: recipe.source })
+		.from(recipe)
+		.where(eq(recipe.id, id));
+	if (!rec || rec.source !== 'app') return { ok: false as const, res: fail(404) };
+	return { ok: true as const, id: rec.id };
+}
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const id = Number(params.id);
@@ -79,13 +91,9 @@ export const actions: Actions = {
 	},
 
 	addIngredient: async ({ params, request, locals }) => {
-		const id = Number(params.id);
-		if (!Number.isInteger(id) || id <= 0) return fail(400);
-		const [rec] = await locals.db
-			.select({ id: recipe.id, source: recipe.source })
-			.from(recipe)
-			.where(eq(recipe.id, id));
-		if (!rec || rec.source !== 'app') return fail(404);
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
 
 		const form = await request.formData();
 		const name = String(form.get('name') ?? '')
@@ -118,13 +126,9 @@ export const actions: Actions = {
 	},
 
 	updateIngredientGroup: async ({ params, request, locals }) => {
-		const id = Number(params.id);
-		if (!Number.isInteger(id) || id <= 0) return fail(400);
-		const [rec] = await locals.db
-			.select({ id: recipe.id, source: recipe.source })
-			.from(recipe)
-			.where(eq(recipe.id, id));
-		if (!rec || rec.source !== 'app') return fail(404);
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
 
 		const form = await request.formData();
 		const ingId = Number(form.get('ingredientId'));
@@ -140,13 +144,9 @@ export const actions: Actions = {
 	},
 
 	removeIngredient: async ({ params, request, locals }) => {
-		const id = Number(params.id);
-		if (!Number.isInteger(id) || id <= 0) return fail(400);
-		const [rec] = await locals.db
-			.select({ id: recipe.id, source: recipe.source })
-			.from(recipe)
-			.where(eq(recipe.id, id));
-		if (!rec || rec.source !== 'app') return fail(404);
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
 
 		const form = await request.formData();
 		const ingId = Number(form.get('ingredientId'));
@@ -159,13 +159,9 @@ export const actions: Actions = {
 	},
 
 	deleteMeal: async ({ params, request, locals }) => {
-		const id = Number(params.id);
-		if (!Number.isInteger(id) || id <= 0) return fail(400);
-		const [rec] = await locals.db
-			.select({ id: recipe.id, source: recipe.source })
-			.from(recipe)
-			.where(eq(recipe.id, id));
-		if (!rec || rec.source !== 'app') return fail(404);
+		const guard = await requireAppMeal(locals.db, params.id);
+		if (!guard.ok) return guard.res;
+		const id = guard.id;
 
 		const form = await request.formData();
 		const weekRaw = String(form.get('weekStart') ?? '');

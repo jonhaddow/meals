@@ -27,3 +27,19 @@ SELECT
 FROM `quick_meal` qm
 JOIN `recipe` r ON r.`source_hash` = 'quick-' || qm.`id` AND r.`source` = 'app'
 WHERE qm.`skip_shop` = 0;
+--> statement-breakpoint
+UPDATE `plan_entry`
+SET `recipe_id` = (
+	SELECT r.`id`
+	FROM `quick_meal` qm
+	JOIN `recipe` r ON r.`source_hash` = 'quick-' || qm.`id` AND r.`source` = 'app'
+	WHERE qm.`skip_shop` = 0 AND lower(trim(qm.`label`)) = lower(trim(`plan_entry`.`label`))
+	LIMIT 1
+)
+WHERE `recipe_id` IS NULL
+	AND EXISTS (
+		SELECT 1
+		FROM `quick_meal` qm
+		JOIN `recipe` r ON r.`source_hash` = 'quick-' || qm.`id` AND r.`source` = 'app'
+		WHERE qm.`skip_shop` = 0 AND lower(trim(qm.`label`)) = lower(trim(`plan_entry`.`label`))
+	);

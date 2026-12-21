@@ -44,7 +44,13 @@
 			</button>
 		</form>
 		{#if isAppMeal}
-			<form method="POST" action="?/deleteMeal" use:enhance>
+			<form
+				method="POST"
+				action="?/deleteMeal"
+				use:enhance={({ cancel }) => {
+					if (!confirm(`Delete "${data.recipe.name}"?`)) cancel();
+				}}
+			>
 				<input type="hidden" name="weekStart" value={data.weekStart} />
 				<button class="btn-ghost delete-btn" type="submit">Delete</button>
 			</form>

@@ -9,9 +9,22 @@
 	let search = $state('');
 	let showHidden = $state(false);
 	let showCreate = $state(false);
+	let createDismissed = $state(false);
 	const hiddenOverrides = new SvelteMap<number, boolean>();
 
-	const createOpen = $derived(showCreate || data.openNew || Boolean(form?.createError));
+	const createOpen = $derived(
+		showCreate || (!createDismissed && (data.openNew || Boolean(form?.createError)))
+	);
+
+	function toggleCreate() {
+		if (createOpen) {
+			showCreate = false;
+			createDismissed = true;
+		} else {
+			showCreate = true;
+			createDismissed = false;
+		}
+	}
 
 	const resolved = $derived(
 		data.recipes.map((r) => ({
@@ -50,12 +63,7 @@
 
 <div class="controls-row">
 	<input class="text-input" type="search" bind:value={search} placeholder="Search meals…" />
-	<button
-		class="btn-outline"
-		type="button"
-		onclick={() => (showCreate = !createOpen)}
-		aria-expanded={createOpen}
-	>
+	<button class="btn-outline" type="button" onclick={toggleCreate} aria-expanded={createOpen}>
 		{createOpen ? 'Cancel' : '+ New meal'}
 	</button>
 	{#if hiddenCount > 0}
@@ -76,7 +84,17 @@
 			<span>New simple meal</span>
 			<span>No method needed</span>
 		</div>
-		<form class="create-body" method="POST" action="?/createMeal" use:enhance>
+		<form
+			class="create-body"
+			method="POST"
+			action="?/createMeal"
+			use:enhance={() => {
+				createDismissed = false;
+				return async ({ update }) => {
+					await update();
+				};
+			}}
+		>
 			<input type="hidden" name="weekStart" value={data.weekStart} />
 			<input
 				class="text-input"
