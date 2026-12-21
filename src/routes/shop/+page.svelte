@@ -39,7 +39,6 @@
 		[
 			{ title: 'Fresh', items: resolvedNeeded.filter((i) => i.group === 'fresh') },
 			{ title: 'Cupboard', items: resolvedNeeded.filter((i) => i.group === 'cupboard') },
-			{ title: 'Quick meals', items: resolvedNeeded.filter((i) => i.group === 'quick') },
 			{ title: 'Staples', items: resolvedNeeded.filter((i) => i.group === 'staple') }
 		].filter((g) => g.items.length > 0)
 	);

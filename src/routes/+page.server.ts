@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import { isIsoDay, mondayOf, today, weekDays } from '#lib/dates.ts';
-import { planEntry, quickMeal, recipe } from '#lib/server/db/schema.ts';
+import { planEntry, recipe } from '#lib/server/db/schema.ts';
 import { getVisibleRecipes, getWeekPlan } from '#lib/server/meals.ts';
 import type { PlanSlot } from '#lib/types.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -13,7 +13,7 @@ function resolveWeek(url: URL, form?: FormData): string {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const weekStart = resolveWeek(url);
-	const [{ entries, quickMeals }, recipes] = await Promise.all([
+	const [{ entries }, recipes] = await Promise.all([
 		getWeekPlan(locals.db, weekStart),
 		getVisibleRecipes(locals.db)
 	]);
@@ -21,7 +21,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		weekStart,
 		days: weekDays(weekStart),
 		entries,
-		quickMeals,
 		recipes
 	};
 };
@@ -41,8 +40,6 @@ export const actions: Actions = {
 		const customLabel = String(form.get('label') ?? '')
 			.trim()
 			.slice(0, 120);
-		const saveQuick = form.get('saveQuick') === '1';
-		const skipShop = form.get('skipShop') === '1';
 
 		let recipeId: number | null = null;
 		let label = customLabel;
@@ -72,13 +69,6 @@ export const actions: Actions = {
 			sortOrder: slot === 'kids' ? 1 : 0
 		});
 
-		if (saveQuick && !recipeId && label) {
-			await locals.db
-				.insert(quickMeal)
-				.values({ label, skipShop })
-				.onConflictDoUpdate({ target: quickMeal.label, set: { skipShop } });
-		}
-
 		return { ok: true };
 	},
 
@@ -87,23 +77,6 @@ export const actions: Actions = {
 		const id = Number(form.get('id'));
 		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid entry' });
 		await locals.db.delete(planEntry).where(eq(planEntry.id, id));
-		return { ok: true };
-	},
-
-	deleteQuick: async ({ request, locals }) => {
-		const form = await request.formData();
-		const id = Number(form.get('id'));
-		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid quick meal' });
-		await locals.db.delete(quickMeal).where(eq(quickMeal.id, id));
-		return { ok: true };
-	},
-
-	toggleQuickSkipShop: async ({ request, locals }) => {
-		const form = await request.formData();
-		const id = Number(form.get('id'));
-		const skipShop = form.get('skipShop') === '1';
-		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid quick meal' });
-		await locals.db.update(quickMeal).set({ skipShop }).where(eq(quickMeal.id, id));
 		return { ok: true };
 	},
 

@@ -13,26 +13,27 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await page.getByRole('button', { name: /Veg Curry/i }).click();
 	await expect(page.getByText('Veg Curry')).toBeVisible();
 
-	// Add a quick kids meal (Fish fingers) to Wed and Leftovers (skip shop) to Thu
+	// Add an app-defined simple meal (Burgers) to Wed as a kids meal and a free-text Takeaway note to Thu
 	await page.getByRole('button', { name: 'Add meal for Wed' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: 'Kids meal' }).click();
-	await dialog.getByRole('button', { name: 'Fish fingers' }).click();
-	await expect(page.getByText('Kids: Fish fingers')).toBeVisible();
+	await dialog.getByRole('button', { name: /Burgers/i }).click();
+	await expect(page.getByText('Kids: Burgers')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Add meal for Thu' }).click();
-	await page
-		.getByRole('dialog')
-		.getByRole('button', { name: /Leftovers/i })
-		.click();
-	await expect(page.getByText('Leftovers', { exact: true })).toBeVisible();
+	const thuDialog = page.getByRole('dialog');
+	await thuDialog.getByPlaceholder('e.g. Takeaway, dinner out').fill('Takeaway');
+	await thuDialog.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(page.getByText('Takeaway', { exact: true })).toBeVisible();
 
-	// Move to Check — combined garlic should be 4 cloves, Fish fingers in Quick meals, Leftovers skipped
+	// Move to Check — combined garlic should be 4 cloves, Burgers expands to Chips/Burger rolls/Beans, Takeaway skipped
 	await page.getByRole('link', { name: /2 Check/i }).click();
 	await expect(page.getByText('4 cloves')).toBeVisible();
 	await expect(page.getByText('2 tins')).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Fish fingers\b/i })).toBeVisible();
-	await expect(page.getByText('Leftovers')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Chips\b/i })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Burger rolls\b/i })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Beans\b/i })).toBeVisible();
+	await expect(page.getByText('Takeaway')).toHaveCount(0);
 
 	// Weekly staples start unticked (have=false); tick Olive oil and Salt & pepper as have, leave Eggs needed
 	const eggsBtn = page.getByRole('button', { name: /^Eggs\b/i });
@@ -69,15 +70,17 @@ test('plan → check → shop flow works end to end', async ({ page }) => {
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();
 
 	// Move to Shop — Garlic, Salt & pepper, and Olive oil (marked have) must be absent;
-	// Aubergine, Fish fingers, Eggs, Bread (unticked staples), and Milk must be present.
+	// Aubergine, Chips, Burger rolls, Beans, Eggs, Bread (unticked staples), and Milk must be present.
 	await page.getByRole('link', { name: /3 Shop/i }).click();
 	await expect(page).toHaveURL(/\/shop/);
 	await expect(page.getByText('Garlic')).toHaveCount(0);
 	await expect(page.getByText('Salt & pepper')).toHaveCount(0);
 	await expect(page.getByText('Olive oil')).toHaveCount(0);
-	await expect(page.getByText('Leftovers')).toHaveCount(0);
+	await expect(page.getByText('Takeaway')).toHaveCount(0);
 	await expect(page.getByText('Aubergine')).toBeVisible();
-	await expect(page.getByText('Fish fingers')).toBeVisible();
+	await expect(page.getByText('Chips')).toBeVisible();
+	await expect(page.getByText('Burger rolls')).toBeVisible();
+	await expect(page.getByText('Beans')).toBeVisible();
 	await expect(page.getByText('Eggs')).toBeVisible();
 	await expect(page.getByText('Bread')).toBeVisible();
 	await expect(page.getByText('Milk', { exact: true })).toBeVisible();

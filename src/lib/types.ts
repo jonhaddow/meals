@@ -5,6 +5,9 @@ export type CheckGroup = IngredientGroup | 'quick';
 export const PLAN_SLOTS = ['main', 'kids'] as const;
 export type PlanSlot = (typeof PLAN_SLOTS)[number];
 
+export const RECIPE_SOURCES = ['cookbook', 'app'] as const;
+export type RecipeSource = (typeof RECIPE_SOURCES)[number];
+
 export interface ImportIngredient {
 	rawLine: string;
 	itemKey: string;

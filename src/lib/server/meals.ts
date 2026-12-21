@@ -3,7 +3,6 @@ import {
 	checkMark,
 	extraItem,
 	planEntry,
-	quickMeal,
 	recipe,
 	recipeIngredient,
 	shopMark,
@@ -11,18 +10,15 @@ import {
 } from './db/schema.ts';
 import type { DB } from './db/index.ts';
 import { combineIngredients, type IngredientOccurrence } from '#lib/combine.ts';
-import type { CombinedIngredient } from '#lib/types.ts';
+import { slugify, type CombinedIngredient, type IngredientGroup } from '#lib/types.ts';
 
 export async function getWeekPlan(db: DB, weekStart: string) {
-	const [entries, quickMeals] = await Promise.all([
-		db
-			.select()
-			.from(planEntry)
-			.where(eq(planEntry.weekStart, weekStart))
-			.orderBy(asc(planEntry.day), asc(planEntry.sortOrder), asc(planEntry.id)),
-		db.select().from(quickMeal).orderBy(asc(quickMeal.sortOrder), asc(quickMeal.label))
-	]);
-	return { entries, quickMeals };
+	const entries = await db
+		.select()
+		.from(planEntry)
+		.where(eq(planEntry.weekStart, weekStart))
+		.orderBy(asc(planEntry.day), asc(planEntry.sortOrder), asc(planEntry.id));
+	return { entries };
 }
 
 export async function getVisibleRecipes(db: DB) {
@@ -30,6 +26,7 @@ export async function getVisibleRecipes(db: DB) {
 		.select({
 			id: recipe.id,
 			name: recipe.name,
+			source: recipe.source,
 			servings: recipe.servings,
 			imageUrl: recipe.imageUrl,
 			tags: recipe.tags
@@ -49,7 +46,7 @@ export async function getWeekLists(
 	haveCount: number;
 	plannedRecipeCount: number;
 }> {
-	const [entries, checks, shops, extras, quickMeals, staples] = await Promise.all([
+	const [entries, checks, shops, extras, staples] = await Promise.all([
 		db
 			.select({ recipeId: planEntry.recipeId, label: planEntry.label, slot: planEntry.slot })
 			.from(planEntry)
@@ -67,7 +64,6 @@ export async function getWeekLists(
 			.from(extraItem)
 			.where(eq(extraItem.weekStart, weekStart))
 			.orderBy(asc(extraItem.id)),
-		db.select({ label: quickMeal.label, skipShop: quickMeal.skipShop }).from(quickMeal),
 		db.select().from(stapleItem)
 	]);
 
@@ -76,9 +72,6 @@ export async function getWeekLists(
 	];
 	const checkMarks = new Map(checks.map((c) => [c.itemKey, c.have]));
 	const boughtKeys = new Set(shops.map((s) => s.itemKey));
-	const skipShopLabels = new Set(
-		quickMeals.filter((q) => q.skipShop).map((q) => q.label.trim().toLowerCase())
-	);
 	const stapleKeys = new Set(staples.map((s) => s.itemKey));
 
 	const occurrences: IngredientOccurrence[] = [];
@@ -109,23 +102,6 @@ export async function getWeekLists(
 				fromRecipe: true
 			});
 		}
-	}
-
-	for (const e of entries) {
-		if (e.recipeId != null) continue;
-		const norm = e.label.trim().toLowerCase();
-		if (!norm || skipShopLabels.has(norm)) continue;
-		occurrences.push({
-			recipeName: e.slot === 'kids' ? 'Kids meal' : 'Quick meal',
-			rawLine: e.label,
-			itemKey: `quick:${norm}`,
-			name: e.label,
-			qty: 1,
-			unit: null,
-			group: 'quick',
-			optional: false,
-			fromRecipe: false
-		});
 	}
 
 	for (const s of staples) {
@@ -197,4 +173,58 @@ export async function addStapleItem(db: DB, label: string) {
 	const itemKey = label.trim().toLowerCase();
 	if (!itemKey) return;
 	await promoteToStaple(db, itemKey, label.trim());
+}
+
+/** Creates an app-defined meal (no cookbook method required) with simple ingredient lines. */
+export async function createAppMeal(
+	db: DB,
+	name: string,
+	ingredients: Array<{ name: string; group: IngredientGroup }>
+): Promise<number> {
+	const cleanName = name.trim().slice(0, 120);
+	const baseSlug = slugify(cleanName) || 'meal';
+
+	const existing = await db.select({ slug: recipe.slug }).from(recipe);
+	const taken = new Set(existing.map((r) => r.slug));
+	let slug = baseSlug;
+	let suffix = 2;
+	while (taken.has(slug)) {
+		slug = `${baseSlug}-${suffix++}`;
+	}
+
+	const [inserted] = await db
+		.insert(recipe)
+		.values({
+			name: cleanName,
+			slug,
+			source: 'app',
+			tags: '[]',
+			directions: '[]',
+			hidden: false,
+			sourceHash: 'app',
+			updatedAt: new Date().toISOString()
+		})
+		.returning({ id: recipe.id });
+
+	const rows = ingredients
+		.map((ing) => ({ name: ing.name.trim().slice(0, 120), group: ing.group }))
+		.filter((ing) => ing.name.length > 0)
+		.map((ing, idx) => ({
+			recipeId: inserted.id,
+			sortOrder: idx,
+			rawLine: ing.name,
+			itemKey: ing.name.toLowerCase(),
+			name: ing.name,
+			qty: null,
+			unit: null,
+			group: ing.group,
+			optional: false
+		}));
+
+	// D1 allows at most 100 bound values per statement; 9 cols * 10 rows = 90.
+	for (let i = 0; i < rows.length; i += 10) {
+		await db.insert(recipeIngredient).values(rows.slice(i, i + 10));
+	}
+
+	return inserted.id;
 }
