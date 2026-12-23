@@ -24,10 +24,11 @@
 	"preview_urls": false,
 	"d1_databases": [
 		{
-			// Created with --jurisdiction eu, so the data stays in the EU.
+			// Shared EU D1 database; tables are prefixed with meals_.
 			"binding": "DB",
-			"database_name": "meals",
-			"database_id": "c41d877d-67b3-47fe-990f-be9011efe172",
+			"database_name": "household",
+			"database_id": "6724b5a2-ca6d-4e95-b211-0b81319419d5",
+			"migrations_table": "d1_migrations_meals",
 			"migrations_dir": "drizzle"
 		}
 	]

@@ -1,11 +1,11 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7a9ad153-90bd-46e7-a0e3-33cc9a5bad68",
+  "id": "00910b4a-1017-4f65-a227-1be6c0654a2d",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
-    "check_mark": {
-      "name": "check_mark",
+    "meals_check_mark": {
+      "name": "meals_check_mark",
       "columns": {
         "week_start": {
           "name": "week_start",
@@ -20,24 +20,32 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "have": {
+          "name": "have",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "check_mark_week_start_item_key_pk": {
+        "meals_check_mark_week_start_item_key_pk": {
           "columns": [
             "week_start",
             "item_key"
           ],
-          "name": "check_mark_week_start_item_key_pk"
+          "name": "meals_check_mark_week_start_item_key_pk"
         }
       },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "extra_item": {
-      "name": "extra_item",
+    "meals_extra_item": {
+      "name": "meals_extra_item",
       "columns": {
         "id": {
           "name": "id",
@@ -70,8 +78,8 @@
         }
       },
       "indexes": {
-        "extra_week_idx": {
-          "name": "extra_week_idx",
+        "meals_extra_week_idx": {
+          "name": "meals_extra_week_idx",
           "columns": [
             "week_start"
           ],
@@ -83,8 +91,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "plan_entry": {
-      "name": "plan_entry",
+    "meals_plan_entry": {
+      "name": "meals_plan_entry",
       "columns": {
         "id": {
           "name": "id",
@@ -139,8 +147,8 @@
         }
       },
       "indexes": {
-        "plan_week_idx": {
-          "name": "plan_week_idx",
+        "meals_plan_week_idx": {
+          "name": "meals_plan_week_idx",
           "columns": [
             "week_start",
             "day",
@@ -150,10 +158,10 @@
         }
       },
       "foreignKeys": {
-        "plan_entry_recipe_id_recipe_id_fk": {
-          "name": "plan_entry_recipe_id_recipe_id_fk",
-          "tableFrom": "plan_entry",
-          "tableTo": "recipe",
+        "meals_plan_entry_recipe_id_meals_recipe_id_fk": {
+          "name": "meals_plan_entry_recipe_id_meals_recipe_id_fk",
+          "tableFrom": "meals_plan_entry",
+          "tableTo": "meals_recipe",
           "columnsFrom": [
             "recipe_id"
           ],
@@ -168,8 +176,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "quick_meal": {
-      "name": "quick_meal",
+    "meals_quick_meal": {
+      "name": "meals_quick_meal",
       "columns": {
         "id": {
           "name": "id",
@@ -192,11 +200,19 @@
           "notNull": true,
           "autoincrement": false,
           "default": 0
+        },
+        "skip_shop": {
+          "name": "skip_shop",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {
-        "quick_meal_label_unique": {
-          "name": "quick_meal_label_unique",
+        "meals_quick_meal_label_unique": {
+          "name": "meals_quick_meal_label_unique",
           "columns": [
             "label"
           ],
@@ -208,8 +224,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "recipe": {
-      "name": "recipe",
+    "meals_recipe": {
+      "name": "meals_recipe",
       "columns": {
         "id": {
           "name": "id",
@@ -231,6 +247,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'cookbook'"
         },
         "servings": {
           "name": "servings",
@@ -300,15 +324,15 @@
         }
       },
       "indexes": {
-        "recipe_slug_unique": {
-          "name": "recipe_slug_unique",
+        "meals_recipe_slug_unique": {
+          "name": "meals_recipe_slug_unique",
           "columns": [
             "slug"
           ],
           "isUnique": true
         },
-        "recipe_hidden_idx": {
-          "name": "recipe_hidden_idx",
+        "meals_recipe_hidden_idx": {
+          "name": "meals_recipe_hidden_idx",
           "columns": [
             "hidden",
             "name"
@@ -321,8 +345,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "recipe_ingredient": {
-      "name": "recipe_ingredient",
+    "meals_recipe_ingredient": {
+      "name": "meals_recipe_ingredient",
       "columns": {
         "id": {
           "name": "id",
@@ -399,16 +423,16 @@
         }
       },
       "indexes": {
-        "ri_recipe_idx": {
-          "name": "ri_recipe_idx",
+        "meals_ri_recipe_idx": {
+          "name": "meals_ri_recipe_idx",
           "columns": [
             "recipe_id",
             "sort_order"
           ],
           "isUnique": false
         },
-        "ri_item_idx": {
-          "name": "ri_item_idx",
+        "meals_ri_item_idx": {
+          "name": "meals_ri_item_idx",
           "columns": [
             "item_key"
           ],
@@ -416,10 +440,10 @@
         }
       },
       "foreignKeys": {
-        "recipe_ingredient_recipe_id_recipe_id_fk": {
-          "name": "recipe_ingredient_recipe_id_recipe_id_fk",
-          "tableFrom": "recipe_ingredient",
-          "tableTo": "recipe",
+        "meals_recipe_ingredient_recipe_id_meals_recipe_id_fk": {
+          "name": "meals_recipe_ingredient_recipe_id_meals_recipe_id_fk",
+          "tableFrom": "meals_recipe_ingredient",
+          "tableTo": "meals_recipe",
           "columnsFrom": [
             "recipe_id"
           ],
@@ -434,8 +458,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "session": {
-      "name": "session",
+    "meals_session": {
+      "name": "meals_session",
       "columns": {
         "id": {
           "name": "id",
@@ -460,8 +484,8 @@
         }
       },
       "indexes": {
-        "session_user_idx": {
-          "name": "session_user_idx",
+        "meals_session_user_idx": {
+          "name": "meals_session_user_idx",
           "columns": [
             "user_id"
           ],
@@ -469,10 +493,10 @@
         }
       },
       "foreignKeys": {
-        "session_user_id_user_id_fk": {
-          "name": "session_user_id_user_id_fk",
-          "tableFrom": "session",
-          "tableTo": "user",
+        "meals_session_user_id_meals_user_id_fk": {
+          "name": "meals_session_user_id_meals_user_id_fk",
+          "tableFrom": "meals_session",
+          "tableTo": "meals_user",
           "columnsFrom": [
             "user_id"
           ],
@@ -487,8 +511,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "shop_mark": {
-      "name": "shop_mark",
+    "meals_shop_mark": {
+      "name": "meals_shop_mark",
       "columns": {
         "week_start": {
           "name": "week_start",
@@ -508,19 +532,58 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "shop_mark_week_start_item_key_pk": {
+        "meals_shop_mark_week_start_item_key_pk": {
           "columns": [
             "week_start",
             "item_key"
           ],
-          "name": "shop_mark_week_start_item_key_pk"
+          "name": "meals_shop_mark_week_start_item_key_pk"
         }
       },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "user": {
-      "name": "user",
+    "meals_staple_item": {
+      "name": "meals_staple_item",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "item_key": {
+          "name": "item_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "meals_staple_item_item_key_unique": {
+          "name": "meals_staple_item_item_key_unique",
+          "columns": [
+            "item_key"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "meals_user": {
+      "name": "meals_user",
       "columns": {
         "id": {
           "name": "id",
@@ -545,8 +608,8 @@
         }
       },
       "indexes": {
-        "user_email_unique": {
-          "name": "user_email_unique",
+        "meals_user_email_unique": {
+          "name": "meals_user_email_unique",
           "columns": [
             "email"
           ],

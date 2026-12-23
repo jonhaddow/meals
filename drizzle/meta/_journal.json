@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1797773390961,
-      "tag": "0000_furry_steel_serpent",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1797774839562,
-      "tag": "0001_famous_loners",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1797788181120,
-      "tag": "0002_furry_wither",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1797842006713,
-      "tag": "0003_friendly_logan",
+      "when": 1798039647407,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]

@@ -4,7 +4,7 @@ import { INGREDIENT_GROUPS, PLAN_SLOTS, RECIPE_SOURCES } from '../../types.ts';
 // Days are UK dates as YYYY-MM-DD text; times are ISO timestamps.
 
 /** People who can sign in (Google accounts). */
-export const user = sqliteTable('user', {
+export const user = sqliteTable('meals_user', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	email: text('email').notNull().unique(),
 	name: text('name').notNull()
@@ -14,7 +14,7 @@ export type User = typeof user.$inferSelect;
 
 /** Signed-in sessions. The id is the SHA-256 of the cookie's token, never the token itself. */
 export const session = sqliteTable(
-	'session',
+	'meals_session',
 	{
 		id: text('id').primaryKey(),
 		userId: integer('user_id')
@@ -22,12 +22,12 @@ export const session = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		expiresAt: text('expires_at').notNull()
 	},
-	(t) => [index('session_user_idx').on(t.userId)]
+	(t) => [index('meals_session_user_idx').on(t.userId)]
 );
 
 /** Recipes imported from CookBook JSON bundles or created directly in the app. */
 export const recipe = sqliteTable(
-	'recipe',
+	'meals_recipe',
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		name: text('name').notNull(),
@@ -43,14 +43,14 @@ export const recipe = sqliteTable(
 		sourceHash: text('source_hash').notNull(),
 		updatedAt: text('updated_at').notNull()
 	},
-	(t) => [index('recipe_hidden_idx').on(t.hidden, t.name)]
+	(t) => [index('meals_recipe_hidden_idx').on(t.hidden, t.name)]
 );
 
 export type Recipe = typeof recipe.$inferSelect;
 
 /** Structured ingredients parsed once on import so weekly checklists stay deterministic. */
 export const recipeIngredient = sqliteTable(
-	'recipe_ingredient',
+	'meals_recipe_ingredient',
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		recipeId: integer('recipe_id')
@@ -65,13 +65,16 @@ export const recipeIngredient = sqliteTable(
 		group: text('group', { enum: INGREDIENT_GROUPS }).notNull().default('cupboard'),
 		optional: integer('optional', { mode: 'boolean' }).notNull().default(false)
 	},
-	(t) => [index('ri_recipe_idx').on(t.recipeId, t.sortOrder), index('ri_item_idx').on(t.itemKey)]
+	(t) => [
+		index('meals_ri_recipe_idx').on(t.recipeId, t.sortOrder),
+		index('meals_ri_item_idx').on(t.itemKey)
+	]
 );
 
 export type RecipeIngredient = typeof recipeIngredient.$inferSelect;
 
 /** Reusable non-recipe quick meal chips (e.g. Pizza, Oven food). */
-export const quickMeal = sqliteTable('quick_meal', {
+export const quickMeal = sqliteTable('meals_quick_meal', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	label: text('label').notNull().unique(),
 	sortOrder: integer('sort_order').notNull().default(0),
@@ -81,7 +84,7 @@ export const quickMeal = sqliteTable('quick_meal', {
 export type QuickMeal = typeof quickMeal.$inferSelect;
 
 /** Standing household staples checked each week to ensure they are topped up. */
-export const stapleItem = sqliteTable('staple_item', {
+export const stapleItem = sqliteTable('meals_staple_item', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	label: text('label').notNull(),
 	itemKey: text('item_key').notNull().unique()
@@ -91,7 +94,7 @@ export type StapleItem = typeof stapleItem.$inferSelect;
 
 /** Planned entries for each day (0 = Mon .. 6 = Sun) of a week starting on Monday. */
 export const planEntry = sqliteTable(
-	'plan_entry',
+	'meals_plan_entry',
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		weekStart: text('week_start').notNull(),
@@ -101,14 +104,14 @@ export const planEntry = sqliteTable(
 		label: text('label').notNull(),
 		sortOrder: integer('sort_order').notNull().default(0)
 	},
-	(t) => [index('plan_week_idx').on(t.weekStart, t.day, t.sortOrder)]
+	(t) => [index('meals_plan_week_idx').on(t.weekStart, t.day, t.sortOrder)]
 );
 
 export type PlanEntry = typeof planEntry.$inferSelect;
 
 /** Kitchen-stock ticks per week (all items default to have=false until ticked). */
 export const checkMark = sqliteTable(
-	'check_mark',
+	'meals_check_mark',
 	{
 		weekStart: text('week_start').notNull(),
 		itemKey: text('item_key').notNull(),
@@ -119,21 +122,21 @@ export const checkMark = sqliteTable(
 
 /** Manual extra items added to a week's list (e.g. milk, bread). */
 export const extraItem = sqliteTable(
-	'extra_item',
+	'meals_extra_item',
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		weekStart: text('week_start').notNull(),
 		label: text('label').notNull(),
 		bought: integer('bought', { mode: 'boolean' }).notNull().default(false)
 	},
-	(t) => [index('extra_week_idx').on(t.weekStart)]
+	(t) => [index('meals_extra_week_idx').on(t.weekStart)]
 );
 
 export type ExtraItem = typeof extraItem.$inferSelect;
 
 /** Ingredient keys ticked off on the Shop list for a given week. */
 export const shopMark = sqliteTable(
-	'shop_mark',
+	'meals_shop_mark',
 	{
 		weekStart: text('week_start').notNull(),
 		itemKey: text('item_key').notNull()
