@@ -1,6 +1,6 @@
 export const INGREDIENT_GROUPS = ['fresh', 'cupboard', 'staple'] as const;
 export type IngredientGroup = (typeof INGREDIENT_GROUPS)[number];
-export type CheckGroup = IngredientGroup | 'quick';
+export type CheckGroup = IngredientGroup;
 
 export const PLAN_SLOTS = ['main', 'kids'] as const;
 export type PlanSlot = (typeof PLAN_SLOTS)[number];
