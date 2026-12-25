@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '#lib/server/db/schema.ts';
 import { SESSION_COOKIE, setSessionCookie, validateSession } from '#lib/server/auth.ts';
+import { createWeekListsLoader } from '#lib/server/meals.ts';
 
 // The dev server runs on Node, which lacks some of Workers' built-ins.
 if (dev) await import('./node-shims.ts');
@@ -25,6 +26,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const db = drizzle(env.DB, { schema });
 	event.locals.db = db;
 	event.locals.user = null;
+	event.locals.getWeekLists = createWeekListsLoader(db);
 
 	const token = event.cookies.get(SESSION_COOKIE);
 	if (token) {
@@ -47,7 +49,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
 	// Pages name this build's files, which the next deploy deletes. Without this,
 	// iOS reopens the home-screen app from a cached page whose CSS and JS are gone.
-	if (response.headers.get('content-type')?.startsWith('text/html'))
+	// Also keep private __data.json and API payloads out of shared/browser caches.
+	const type = response.headers.get('content-type') ?? '';
+	if (type.startsWith('text/html') || type.startsWith('application/json'))
 		response.headers.set('Cache-Control', 'no-store');
 	return response;
 };

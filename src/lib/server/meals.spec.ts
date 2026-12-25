@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { planEntry, recipe, recipeIngredient } from './db/schema.ts';
 import {
 	addStapleItem,
 	createAppMeal,
+	createWeekListsLoader,
 	demoteFromStaple,
 	getWeekLists,
 	promoteToStaple,
@@ -123,5 +124,22 @@ describe('meals server helpers', () => {
 		await demoteFromStaple(db, 'eggs');
 		lists = await getWeekLists(db, WEEK);
 		expect(lists.items.find((i) => i.itemKey === 'eggs')).toBeUndefined();
+	});
+
+	it('createWeekListsLoader deduplicates concurrent and repeated calls per weekStart', async () => {
+		const db = await testDb();
+		const spy = vi.fn(getWeekLists);
+		const loadWeekLists = createWeekListsLoader(db, spy);
+
+		const [first, second] = await Promise.all([loadWeekLists(WEEK), loadWeekLists(WEEK)]);
+		const third = await loadWeekLists(WEEK);
+		const otherWeek = await loadWeekLists('2026-12-28');
+
+		expect(spy).toHaveBeenCalledTimes(2);
+		expect(spy).toHaveBeenNthCalledWith(1, db, WEEK);
+		expect(spy).toHaveBeenNthCalledWith(2, db, '2026-12-28');
+		expect(first).toBe(second);
+		expect(first).toBe(third);
+		expect(otherWeek).not.toBe(first);
 	});
 });

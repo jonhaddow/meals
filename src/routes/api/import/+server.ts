@@ -1,22 +1,16 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { validateImportBundle } from '#lib/import-schema.ts';
+import { safeEqual } from '#lib/server/crypto.ts';
 import { importRecipes } from '#lib/server/importer.ts';
 import type { RequestHandler } from './$types';
-
-function constantTimeEqual(a: string, b: string): boolean {
-	if (a.length !== b.length) return false;
-	let diff = 0;
-	for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-	return diff === 0;
-}
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	// Allow either an authenticated household user or the bearer IMPORT_SECRET.
 	const authHeader = request.headers.get('authorization') ?? '';
 	const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 	const hasValidSecret = Boolean(
-		env.IMPORT_SECRET && token && constantTimeEqual(token, env.IMPORT_SECRET)
+		env.IMPORT_SECRET && token && (await safeEqual(token, env.IMPORT_SECRET))
 	);
 
 	if (!locals.user && !hasValidSecret) {

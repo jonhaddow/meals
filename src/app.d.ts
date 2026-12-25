@@ -1,5 +1,6 @@
 import type { DB } from '#lib/server/db/index.ts';
 import type { SessionUser } from '#lib/server/auth.ts';
+import type { WeekLists } from '#lib/server/meals.ts';
 
 declare global {
 	namespace App {
@@ -13,6 +14,7 @@ declare global {
 		interface Locals {
 			db: DB;
 			user: SessionUser | null;
+			getWeekLists: (weekStart: string) => Promise<WeekLists>;
 		}
 	}
 }

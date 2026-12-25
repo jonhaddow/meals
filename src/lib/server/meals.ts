@@ -125,6 +125,24 @@ export async function getWeekLists(
 	return { items, extras, needCount, haveCount, plannedRecipeCount: recipeIds.length };
 }
 
+export type WeekLists = Awaited<ReturnType<typeof getWeekLists>>;
+
+/** Returns a per-request memoized `getWeekLists` loader keyed by `weekStart`. */
+export function createWeekListsLoader(
+	db: DB,
+	load: (db: DB, weekStart: string) => Promise<WeekLists> = getWeekLists
+): (weekStart: string) => Promise<WeekLists> {
+	const cache = new Map<string, Promise<WeekLists>>();
+	return (weekStart: string) => {
+		let pending = cache.get(weekStart);
+		if (!pending) {
+			pending = load(db, weekStart);
+			cache.set(weekStart, pending);
+		}
+		return pending;
+	};
+}
+
 export async function toggleCheckMark(db: DB, weekStart: string, itemKey: string, have: boolean) {
 	const upsert = db
 		.insert(checkMark)
