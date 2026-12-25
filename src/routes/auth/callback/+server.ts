@@ -1,7 +1,13 @@
 import { redirect } from '@sveltejs/kit';
 import { finishSignIn } from 'auth/google';
 import { env } from 'cloudflare:workers';
-import { createSession, findAllowedUser, setSessionCookie } from '#lib/server/auth.ts';
+import {
+	SESSION_COOKIE,
+	createSession,
+	deleteSession,
+	findAllowedUser,
+	setSessionCookie
+} from '#lib/server/auth.ts';
 import { safeBack } from '#lib/server/forms.ts';
 import type { RequestHandler } from './$types';
 
@@ -13,11 +19,13 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 
 	const u = await findAllowedUser(locals.db, result.email);
 	if (!u) {
-		console.warn('Sign-in refused: not on the allowlist', result.email);
+		console.warn('Sign-in refused: not on the allowlist');
 		redirect(303, '/login?error=not-allowed');
 	}
 
-	console.log('Signed in', u.email);
+	const oldToken = cookies.get(SESSION_COOKIE);
+	if (oldToken) await deleteSession(locals.db, oldToken);
+	console.log('Signed in user', u.id);
 	const { token, expiresAt } = await createSession(locals.db, u.id);
 	setSessionCookie(cookies, token, expiresAt);
 	redirect(303, next);
