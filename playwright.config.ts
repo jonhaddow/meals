@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 5189;
+// E2E_PORT: another port, when a parallel checkout already has 5189.
+const PORT = Number(process.env.E2E_PORT ?? 5189);
 
 export default defineConfig({
 	testDir: 'e2e',

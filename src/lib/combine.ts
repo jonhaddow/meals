@@ -15,8 +15,7 @@ export interface IngredientOccurrence {
 const GROUP_RANK: Record<CheckGroup, number> = {
 	fresh: 0,
 	cupboard: 1,
-	quick: 2,
-	staple: 3
+	staple: 2
 };
 
 function fmtNum(n: number): string {
@@ -81,11 +80,9 @@ function formatBucket(qty: number, unit: string): string {
 
 export function formatQtyBuckets(rows: Array<{ qty: number | null; unit: string | null }>): string {
 	const totals = new Map<string, number>();
-	let hasUnquantified = false;
 
 	for (const r of rows) {
 		if (r.qty == null || !Number.isFinite(r.qty) || r.qty <= 0) {
-			hasUnquantified = true;
 			continue;
 		}
 		let unit = normUnit(r.unit);
@@ -100,7 +97,7 @@ export function formatQtyBuckets(rows: Array<{ qty: number | null; unit: string 
 		totals.set(unit, (totals.get(unit) ?? 0) + qty);
 	}
 
-	if (totals.size === 0) return hasUnquantified ? '' : '';
+	if (totals.size === 0) return '';
 	return [...totals.entries()].map(([unit, qty]) => formatBucket(qty, unit)).join(' + ');
 }
 
