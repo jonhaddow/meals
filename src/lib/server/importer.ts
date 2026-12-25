@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { recipe, recipeIngredient } from './db/schema.ts';
 import type { DB } from './db/index.ts';
@@ -7,10 +7,8 @@ import { slugify, type ImportBundle, type ImportRecipe } from '#lib/types.ts';
 // D1 caps bound parameters at 100 per statement:
 // - recipe insert binds 12 columns -> 8 rows = 96 params
 // - ingredient insert binds 9 columns -> 10 rows = 90 params
-// - ingredient delete IN (...) -> 90 ids = 90 params
 const RECIPE_INSERT_CHUNK = 8;
 const INGREDIENT_INSERT_CHUNK = 10;
-const DELETE_ID_CHUNK = 90;
 const BATCH_STATEMENT_LIMIT = 50;
 
 async function hashRecipe(r: ImportRecipe): Promise<string> {
@@ -31,11 +29,15 @@ async function hashRecipe(r: ImportRecipe): Promise<string> {
 		.join('');
 }
 
-async function runBatches(db: DB, statements: BatchItem<'sqlite'>[]): Promise<void> {
+async function runBatches<T extends BatchItem<'sqlite'>>(db: DB, statements: T[]) {
+	const results: Array<Awaited<T>> = [];
 	for (let i = 0; i < statements.length; i += BATCH_STATEMENT_LIMIT) {
 		const [first, ...rest] = statements.slice(i, i + BATCH_STATEMENT_LIMIT);
-		if (first !== undefined) await db.batch([first, ...rest]);
+		if (first === undefined) continue;
+		const batchResults = (await db.batch([first, ...rest])) as Array<Awaited<T>>;
+		results.push(...batchResults);
 	}
+	return results;
 }
 
 function recipeFields(item: ImportRecipe, sourceHash: string, timestamp: string) {
@@ -50,6 +52,29 @@ function recipeFields(item: ImportRecipe, sourceHash: string, timestamp: string)
 		sourceHash,
 		updatedAt: timestamp
 	};
+}
+
+function ingredientInsertStmts(
+	db: DB,
+	recipeId: number,
+	item: ImportRecipe
+): BatchItem<'sqlite'>[] {
+	const rows = item.ingredients.map((ing, idx) => ({
+		recipeId,
+		sortOrder: idx,
+		rawLine: ing.rawLine,
+		itemKey: ing.itemKey,
+		name: ing.name,
+		qty: ing.qty ?? null,
+		unit: ing.unit ?? null,
+		group: ing.group,
+		optional: Boolean(ing.optional)
+	}));
+	const stmts: BatchItem<'sqlite'>[] = [];
+	for (let i = 0; i < rows.length; i += INGREDIENT_INSERT_CHUNK) {
+		stmts.push(db.insert(recipeIngredient).values(rows.slice(i, i + INGREDIENT_INSERT_CHUNK)));
+	}
+	return stmts;
 }
 
 export interface ImportSummary {
@@ -91,133 +116,101 @@ export async function importRecipes(
 	let updated = 0;
 	let unchanged = 0;
 
-	const toCreate = new Map<
-		string,
-		{ item: ImportRecipe; slug: string; sourceHash: string; hidden: boolean }
-	>();
-	const toUpdate = new Map<
-		string,
-		{ id: number; item: ImportRecipe; slug: string; sourceHash: string }
-	>();
+	const seen = new Set<string>();
+	const toCreate: Array<{ item: ImportRecipe; slug: string; sourceHash: string }> = [];
+	const toUpdate: Array<{ id: number; item: ImportRecipe; sourceHash: string }> = [];
 
 	for (const entry of prepared) {
 		if (!entry) continue;
 		const { item, slug, sourceHash } = entry;
-		const prev = bySlug.get(slug);
-
-		if (prev && prev.source === 'app') {
+		if (seen.has(slug)) {
 			unchanged++;
 			continue;
 		}
+		seen.add(slug);
 
-		if (prev && prev.sourceHash === sourceHash) {
+		const prev = bySlug.get(slug);
+		if (prev && (prev.source === 'app' || prev.sourceHash === sourceHash)) {
 			unchanged++;
 			continue;
 		}
 
 		if (prev) {
-			if (prev.id === -1) {
-				const pending = toCreate.get(slug)!;
-				toCreate.set(slug, { item, slug, sourceHash, hidden: pending.hidden });
-			} else {
-				toUpdate.set(slug, { id: prev.id, item, slug, sourceHash });
-			}
-			bySlug.set(slug, { ...prev, sourceHash });
+			toUpdate.push({ id: prev.id, item, sourceHash });
 			updated++;
 		} else {
-			toCreate.set(slug, { item, slug, sourceHash, hidden: Boolean(item.hidden) });
-			bySlug.set(slug, { id: -1, slug, sourceHash, source: 'cookbook' });
+			toCreate.push({ item, slug, sourceHash });
 			created++;
 		}
 	}
 
-	const createdList = [...toCreate.values()];
+	// Phase 1: insert new recipes with an empty sourceHash to obtain IDs.
+	// Their real sourceHash is committed in Phase 2 in the same batch as their
+	// ingredients, so a mid-import failure can be safely retried without skipping them.
 	const createdIds = new Map<string, number>();
-
-	if (createdList.length > 0) {
+	if (toCreate.length > 0) {
 		const insertStmts = [];
-		for (let i = 0; i < createdList.length; i += RECIPE_INSERT_CHUNK) {
-			const chunk = createdList.slice(i, i + RECIPE_INSERT_CHUNK);
+		for (let i = 0; i < toCreate.length; i += RECIPE_INSERT_CHUNK) {
+			const chunk = toCreate.slice(i, i + RECIPE_INSERT_CHUNK);
 			insertStmts.push(
 				db
 					.insert(recipe)
 					.values(
-						chunk.map(({ slug, item, sourceHash, hidden }) => ({
+						chunk.map(({ slug, item }) => ({
 							slug,
 							source: 'cookbook' as const,
-							...recipeFields(item, sourceHash, timestamp),
-							hidden
+							...recipeFields(item, '', timestamp),
+							hidden: Boolean(item.hidden)
 						}))
 					)
 					.returning({ id: recipe.id, slug: recipe.slug })
 			);
 		}
-		for (let i = 0; i < insertStmts.length; i += BATCH_STATEMENT_LIMIT) {
-			const [first, ...rest] = insertStmts.slice(i, i + BATCH_STATEMENT_LIMIT);
-			if (first === undefined) continue;
-			const batchResults = await db.batch([first, ...rest]);
-			for (const rows of batchResults) {
-				for (const row of rows) {
-					createdIds.set(row.slug, row.id);
-				}
+		for (const rows of await runBatches(db, insertStmts)) {
+			for (const row of rows) {
+				createdIds.set(row.slug, row.id);
 			}
 		}
 	}
 
-	const writeStmts: BatchItem<'sqlite'>[] = [];
-	const updatedList = [...toUpdate.values()];
+	// Phase 2: pack per-recipe statement groups into batches so each recipe's
+	// ingredient replacement and final sourceHash commit atomically together.
+	let pending: BatchItem<'sqlite'>[] = [];
+	const flushGroup = async (group: BatchItem<'sqlite'>[]) => {
+		if (pending.length > 0 && pending.length + group.length > BATCH_STATEMENT_LIMIT) {
+			await runBatches(db, pending);
+			pending = [];
+		}
+		if (group.length > BATCH_STATEMENT_LIMIT) {
+			await runBatches(db, group);
+		} else {
+			pending.push(...group);
+		}
+	};
 
-	for (const { id, item, sourceHash } of updatedList) {
-		writeStmts.push(
+	for (const { id, item, sourceHash } of toUpdate) {
+		await flushGroup([
+			db.delete(recipeIngredient).where(eq(recipeIngredient.recipeId, id)),
+			...ingredientInsertStmts(db, id, item),
 			db
 				.update(recipe)
 				.set(recipeFields(item, sourceHash, timestamp))
 				.where(eq(recipe.id, id))
-		);
+		]);
 	}
 
-	const updatedIds = updatedList.map((u) => u.id);
-	for (let i = 0; i < updatedIds.length; i += DELETE_ID_CHUNK) {
-		writeStmts.push(
-			db
-				.delete(recipeIngredient)
-				.where(inArray(recipeIngredient.recipeId, updatedIds.slice(i, i + DELETE_ID_CHUNK)))
-		);
+	for (const { slug, item, sourceHash } of toCreate) {
+		const id = createdIds.get(slug);
+		if (id === undefined) continue;
+		await flushGroup([
+			...ingredientInsertStmts(db, id, item),
+			db.update(recipe).set({ sourceHash }).where(eq(recipe.id, id))
+		]);
 	}
 
-	const ingredientRows: Array<typeof recipeIngredient.$inferInsert> = [];
-	const appendIngredients = (recipeId: number, item: ImportRecipe) => {
-		for (let idx = 0; idx < item.ingredients.length; idx++) {
-			const ing = item.ingredients[idx];
-			ingredientRows.push({
-				recipeId,
-				sortOrder: idx,
-				rawLine: ing.rawLine,
-				itemKey: ing.itemKey,
-				name: ing.name,
-				qty: ing.qty ?? null,
-				unit: ing.unit ?? null,
-				group: ing.group,
-				optional: Boolean(ing.optional)
-			});
-		}
-	};
-
-	for (const { id, item } of updatedList) {
-		appendIngredients(id, item);
+	if (pending.length > 0) {
+		await runBatches(db, pending);
 	}
-	for (const { slug, item } of createdList) {
-		const recipeId = createdIds.get(slug);
-		if (recipeId != null) appendIngredients(recipeId, item);
-	}
-
-	for (let i = 0; i < ingredientRows.length; i += INGREDIENT_INSERT_CHUNK) {
-		writeStmts.push(
-			db.insert(recipeIngredient).values(ingredientRows.slice(i, i + INGREDIENT_INSERT_CHUNK))
-		);
-	}
-
-	await runBatches(db, writeStmts);
 
 	return { created, updated, unchanged, total: bundle.recipes.length };
 }

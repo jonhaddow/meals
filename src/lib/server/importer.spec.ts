@@ -139,7 +139,7 @@ describe('importRecipes', () => {
 		expect(await db.select().from(recipe)).toHaveLength(12);
 		expect(await db.select().from(recipeIngredient)).toHaveLength(144);
 
-		// Update first 3, keep 9 unchanged, add 2 new (including a duplicate slug within the bundle)
+		// Update first 3, keep 9 unchanged, add 1 new (+ duplicate slug skipped as unchanged)
 		const second = await importRecipes(db, {
 			recipes: [
 				...initial.slice(0, 3).map((r) => ({
@@ -163,14 +163,14 @@ describe('importRecipes', () => {
 			]
 		});
 
-		expect(second).toEqual({ created: 1, updated: 4, unchanged: 9, total: 14 });
+		expect(second).toEqual({ created: 1, updated: 3, unchanged: 10, total: 14 });
 		const allRecipes = await db.select().from(recipe);
 		expect(allRecipes).toHaveLength(13);
 		const freshDish = allRecipes.find((r) => r.slug === 'fresh-dish');
-		expect(freshDish?.servings).toBe('6');
+		expect(freshDish?.servings).toBe('2');
 		expect(freshDish?.hidden).toBe(true);
 
-		// 3 updated * 2 + 9 unchanged * 12 + 1 new * 2 = 6 + 108 + 2 = 116
-		expect(await db.select().from(recipeIngredient)).toHaveLength(116);
+		// 3 updated * 2 + 9 unchanged * 12 + 1 new * 1 = 6 + 108 + 1 = 115
+		expect(await db.select().from(recipeIngredient)).toHaveLength(115);
 	});
 });
