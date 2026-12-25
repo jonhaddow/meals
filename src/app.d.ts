@@ -4,13 +4,6 @@ import type { WeekLists } from '#lib/server/meals.ts';
 
 declare global {
 	namespace App {
-		interface Platform {
-			env: Env;
-			ctx: ExecutionContext;
-			caches: CacheStorage;
-			cf?: IncomingRequestCfProperties;
-		}
-
 		interface Locals {
 			db: DB;
 			user: SessionUser | null;
@@ -28,8 +21,6 @@ declare global {
 			GOOGLE_CLIENT_SECRET: string;
 			/** Bearer token for POST /api/import (optional; signed-in upload also works). */
 			IMPORT_SECRET?: string;
-			/** e.g. https://meals.app.haddow.me */
-			APP_ORIGIN?: string;
 		}
 	}
 }
