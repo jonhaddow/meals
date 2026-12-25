@@ -1,5 +1,4 @@
 import { isIsoDay, mondayOf, today } from '#lib/dates.ts';
-import { getWeekLists } from '#lib/server/meals.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
@@ -10,7 +9,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	}
 	const param = url.searchParams.get('week');
 	const weekStart = isIsoDay(param) ? mondayOf(param) : currentWeekStart;
-	const { needCount } = await getWeekLists(locals.db, weekStart);
+	const { needCount } = await locals.getWeekLists(weekStart);
 	return {
 		user: locals.user,
 		weekStart,

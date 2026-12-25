@@ -5,7 +5,6 @@ import { extraItem } from '#lib/server/db/schema.ts';
 import {
 	addStapleItem,
 	demoteFromStaple,
-	getWeekLists,
 	promoteToStaple,
 	toggleCheckMark
 } from '#lib/server/meals.ts';
@@ -18,7 +17,7 @@ function resolveWeek(url: URL, form?: FormData): string {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const weekStart = resolveWeek(url);
-	const lists = await getWeekLists(locals.db, weekStart);
+	const lists = await locals.getWeekLists(weekStart);
 	return { weekStart, ...lists };
 };
 

@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { isIsoDay, mondayOf, today } from '#lib/dates.ts';
 import { extraItem } from '#lib/server/db/schema.ts';
-import { getWeekLists, toggleShopMark } from '#lib/server/meals.ts';
+import { toggleShopMark } from '#lib/server/meals.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 function resolveWeek(url: URL, form?: FormData): string {
@@ -12,7 +12,7 @@ function resolveWeek(url: URL, form?: FormData): string {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const weekStart = resolveWeek(url);
-	const lists = await getWeekLists(locals.db, weekStart);
+	const lists = await locals.getWeekLists(weekStart);
 	return {
 		weekStart,
 		needed: lists.items.filter((i) => !i.have),

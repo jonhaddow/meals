@@ -22,6 +22,23 @@ test('icons, manifest, and login screen load cleanly', async ({ request, browser
 	await ctx.close();
 });
 
+test('HTML and JSON responses set Cache-Control: no-store', async ({ request }) => {
+	const htmlRes = await request.get('/check');
+	expect(htmlRes.status()).toBe(200);
+	expect(htmlRes.headers()['cache-control']).toBe('no-store');
+
+	const dataRes = await request.get('/check/__data.json');
+	expect(dataRes.status()).toBe(200);
+	expect(dataRes.headers()['cache-control']).toBe('no-store');
+
+	const apiRes = await request.post('/api/import', {
+		headers: { 'content-type': 'application/json' },
+		data: {}
+	});
+	expect(apiRes.headers()['content-type']).toContain('application/json');
+	expect(apiRes.headers()['cache-control']).toBe('no-store');
+});
+
 test('optimistic check toggle updates immediately and rolls back on failure', async ({ page }) => {
 	await open(page, '/');
 	await page.getByRole('button', { name: 'Add meal for Thu' }).click();
